@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <meta name="robots" content="noindex">
 <style>body{margin:0}[hidden]{display:none!important}
@@ -41,6 +41,29 @@ nav b{font-size:14px}nav button[aria-pressed=true]{background:var(--ac);border-c
 .n{color:var(--mut);font-size:12px;line-height:1.6}#reset{width:100%;margin-top:18px;padding:14px;border-radius:30px;border:1px solid var(--line);background:var(--card);display:flex;justify-content:center;align-items:center;gap:8px}#reset.arm{background:var(--ac);color:var(--on)}
 .who{display:flex;gap:6px;margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:30px;padding:5px}.who button{flex:1;border:0;background:none;border-radius:30px;padding:11px;font-weight:600;color:var(--mut)}.who button[aria-pressed=true]{background:var(--ac);color:var(--on)}
 .pf{display:flex;gap:10px;margin-top:14px}label{flex:1;min-width:0;display:block;color:var(--mut);font-size:12px}input{box-sizing:border-box;width:100%;margin-top:4px;padding:11px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:600 16px Inter,sans-serif}
+</style>
+<style>
+main{padding-bottom:120px!important}
+.v22tabbar{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:520px;z-index:40;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:rgba(12,13,14,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);box-sizing:border-box}
+.v22tabbar button{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px;border:0;border-radius:16px;background:none;color:var(--mut);font-size:11px;font-weight:600}
+.v22tabbar button.active{background:var(--c2);color:var(--ac)}
+.v24dot{position:absolute;top:6px;left:calc(50% + 8px);width:8px;height:8px;border-radius:50%;background:var(--ac);animation:v24p 1.2s infinite}
+@keyframes v24p{50%{opacity:.25}}
+.v2routine-selected{display:flex;flex-direction:column;gap:3px;margin:14px 0 12px;padding:12px;background:var(--c2);border-radius:14px}
+.v2routine-selected span{font-size:12px;color:var(--mut)}
+.v22walklive{text-align:center;padding:22px 12px 16px;background:linear-gradient(135deg,#0d2a1c,#0b0c0d 70%);border:1px solid var(--line);border-radius:22px;margin:12px 0}
+.v22walklabel{font-size:11px;letter-spacing:.12em;color:var(--ac);font-weight:700}
+.v22walkclock{font:700 56px 'Space Grotesk',system-ui,sans-serif;font-variant-numeric:tabular-nums;margin:8px 0 18px}
+.v24row{display:flex;gap:10px}
+.v24btn{flex:1;border:0;border-radius:30px;padding:16px;font-weight:700;font-size:16px;background:var(--c2);color:var(--fg)}
+.v24btn.pri{background:var(--ac);color:var(--on)}.v24btn.dng{color:#ff6b6b}.v24wide{width:100%}
+.v24link{display:block;width:100%;margin-top:12px;padding:12px;border-radius:14px;border:1px dashed var(--line);background:none;color:var(--mut);font-weight:600}
+.v24item{display:flex;align-items:center;gap:10px;width:100%;padding:13px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left;font-size:13px}
+.v24item span:first-child{flex:1;min-width:0}.v24item span:nth-child(2){color:var(--mut);white-space:nowrap}.v24item em{font-style:normal;color:var(--mut)}
+.v24sheet{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.65);display:flex;align-items:flex-end;justify-content:center}
+.v24box{width:100%;max-width:520px;box-sizing:border-box;background:var(--card);border:1px solid var(--line);border-radius:24px 24px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));display:grid;gap:10px}
+.v24box h3{margin:0 0 4px;font:700 18px 'Space Grotesk',system-ui,sans-serif}.v24box input{margin-top:4px}
+.v24err{color:#ff6b6b;font-size:12px;margin:0}
 </style>
 <main><header class="hero"><div><h1>Meu Treino</h1><p id="st"></p></div><div class="ring" id="ring"><div class="pc" id="pc"></div></div></header><div class="who"><button data-w="eu">Meu treino</button><button data-w="ela">Treino dela</button></div><div class="pf"><label>Peso (kg)<input id="kg" inputmode="decimal"></label><label>Idade<input id="id" inputmode="numeric"></label></div><p class="n" id="al"><b>Treino leve:</b> sem dor, sem impacto e sem carga pesada. Se surgir dor, formigamento ou fraqueza, pare e procure um profissional de saúde.</p><nav id="nav"></nav><div id="list"></div>
 <button id="reset"></button>
@@ -214,37 +237,77 @@ $('reset').innerHTML=R();fill();draw();
     return `<section class="v22panel"><div class="v22title"><strong>Evolução</strong><span class="v22muted">Dados registrados</span></div><div class="v22title"><b style="font-size:12px">Frequência de treinos</b><span class="v22muted">Últimas 4 semanas</span></div>${svgBars(weeks,labels)}<div class="v22title" style="margin-top:14px"><b style="font-size:12px">Evolução das cargas</b></div><select class="v22select" id="v22exercise">${names.length?names.map(n=>`<option ${n===selected?'selected':''}>${safe(n)}</option>`).join(''):'<option value="">Nenhum exercício registrado</option>'}</select>${records.length?svgLine(records.map(r=>Number(r.load)),records.map(r=>r.date.slice(5))):'<div class="v22empty">Registre carga nos exercícios para acompanhar a evolução.</div>'}<div class="v22muted">O gráfico considera somente cargas informadas. Não estima nem inventa resultados.</div></section>`;
   }
   let walkClockInterval=null;
+  function v24Elapsed(){const v=v2(),st=v.activeWalkStart;if(!st)return 0;const end=v.walkPausedAt||Date.now();return Math.max(0,Math.floor((end-st-(v.walkPausedTotal||0))/1000))}
+  function v24Fmt(t){const p=n=>String(n).padStart(2,'0');return `${p(Math.floor(t/3600))}:${p(Math.floor((t%3600)/60))}:${p(t%60)}`}
+  function v24Date(d){d=String(d||'');return d.length>=10?d.slice(8,10)+'/'+d.slice(5,7):d}
   function walkingPanel(){
-    const data=walks(),list=data.slice().reverse().slice(0,8),total=data.reduce((a,w)=>a+Number(w.minutes||0),0),km=data.reduce((a,w)=>a+Number(w.km||0),0);
-    const active=v2().activeWalkStart||null;
-    const elapsed=active?Math.max(0,Math.floor((Date.now()-active)/1000)):0;
-    const clock=`${String(Math.floor(elapsed/3600)).padStart(2,'0')}:${String(Math.floor((elapsed%3600)/60)).padStart(2,'0')}:${String(elapsed%60).padStart(2,'0')}`;
-    return `<section class="v22panel v22walkscreen"><div class="v22title"><strong>Caminhadas</strong><span class="v22muted">${data.length} registradas</span></div><div class="v22metrics"><div class="v22metric"><b>${data.length}</b><span>caminhadas</span></div><div class="v22metric"><b>${total}</b><span>minutos</span></div><div class="v22metric"><b>${km.toFixed(1)}</b><span>quilômetros</span></div></div><div class="v22walklive"><div class="v22walklabel">${active?'CAMINHADA EM ANDAMENTO':'PRONTO PARA CAMINHAR'}</div><div class="v22walkclock" id="v22walkclock">${clock}</div><button class="v2btn primary v22walkmain" id="${active?'v22finishwalk':'v22startwalk'}">${active?'■ Finalizar caminhada':'▶ Iniciar caminhada'}</button>${active?'<div class="v22muted" style="text-align:center;margin-top:8px">O tempo continua contando mesmo se você mudar de aba.</div>':''}</div>${list.length?`<div class="v22walkrecent"><b>Recentes</b>${list.map(w=>`<div class="v22walkitem"><span>${safe(w.date)}${w.note?' · '+safe(w.note):''}</span><span>${safe(w.minutes)} min${Number(w.km)>0?' · '+Number(w.km).toFixed(1)+' km':''}</span></div>`).join('')}</div>`:'<div class="v22empty">Suas caminhadas registradas aparecerão aqui.</div>'}</section>`;
+    const data=walks(),total=data.reduce((a,w)=>a+Number(w.minutes||0),0),km=data.reduce((a,w)=>a+Number(w.km||0),0);
+    const v=v2(),active=!!v.activeWalkStart,paused=active&&!!v.walkPausedAt;
+    const label=!active?'PRONTO PARA CAMINHAR':paused?'PAUSADA':'CAMINHADA EM ANDAMENTO';
+    const controls=active?`<div class="v24row"><button class="v24btn" id="v24pause">${paused?'▶ Retomar':'❚❚ Pausar'}</button><button class="v24btn pri" id="v24finish">■ Finalizar</button></div>`:`<button class="v24btn pri v24wide" id="v24start">▶ Iniciar caminhada</button>`;
+    const items=data.map((w,i)=>({w,i})).reverse().map(({w,i})=>`<button class="v24item" data-v24edit="${i}"><span><b>${v24Date(w.date)}</b>${w.note?' · '+safe(w.note):''}</span><span>${safe(w.minutes)} min${Number(w.km)>0?' · '+Number(w.km).toFixed(1)+' km':''}</span><em>✎</em></button>`).join('');
+    return `<section class="v22panel v22walkscreen"><div class="v22title"><strong>Caminhadas</strong><span class="v22muted">${data.length} registradas</span></div><div class="v22metrics"><div class="v22metric"><b>${data.length}</b><span>caminhadas</span></div><div class="v22metric"><b>${total}</b><span>minutos</span></div><div class="v22metric"><b>${km.toFixed(1)}</b><span>quilômetros</span></div></div><div class="v22walklive"><div class="v22walklabel">${label}</div><div class="v22walkclock" id="v22walkclock">${v24Fmt(v24Elapsed())}</div>${controls}</div><button class="v24link" id="v24newwalk">＋ Registrar caminhada manualmente</button><div class="v22walkrecent" style="margin-top:14px"><b>Histórico</b>${items||'<div class="v22empty">Suas caminhadas registradas aparecerão aqui.</div>'}</div></section>
+    <div class="v24sheet" id="v24sheet" hidden><div class="v24box"><h3 id="v24title">Caminhada</h3><label>Data<input type="date" id="v24date"></label><label>Duração (minutos)<input id="v24min" inputmode="numeric"></label><label>Distância (km, opcional)<input id="v24km" inputmode="decimal" placeholder="Ex.: 2,5"></label><label>Observação<input id="v24note"></label><p class="v24err" id="v24err" hidden></p><div class="v24row"><button class="v24btn" id="v24cancel">Cancelar</button><button class="v24btn pri" id="v24save">Salvar</button></div><button class="v24btn dng v24wide" id="v24delete" hidden>Excluir caminhada</button></div></div>`;
   }
+  let walkSheet=null;
+  function openWalkSheet(mode,idx){
+    const sh=document.getElementById('v24sheet');if(!sh)return;walkSheet={mode,idx};
+    let w={date:today(),minutes:'',km:'',note:''};
+    if(mode==='edit')w=walks()[idx];
+    if(mode==='finish')w={date:today(),minutes:Math.max(1,Math.round(v24Elapsed()/60)),km:'',note:''};
+    document.getElementById('v24title').textContent=mode==='edit'?'Editar caminhada':mode==='finish'?'Finalizar caminhada':'Nova caminhada';
+    document.getElementById('v24date').value=w.date||today();
+    document.getElementById('v24min').value=w.minutes||'';
+    document.getElementById('v24km').value=Number(w.km)>0?String(w.km).replace('.',','):'';
+    document.getElementById('v24note').value=w.note||'';
+    document.getElementById('v24err').hidden=true;
+    document.getElementById('v24delete').hidden=mode!=='edit';
+    sh.hidden=false;
+  }
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b)return;const v=v2();
+    if(b.id==='v24start'){v.activeWalkStart=Date.now();v.walkPausedTotal=0;delete v.walkPausedAt;save();activeTab='walk';draw();return}
+    if(b.id==='v24pause'){if(v.walkPausedAt){v.walkPausedTotal=(v.walkPausedTotal||0)+Date.now()-v.walkPausedAt;delete v.walkPausedAt}else v.walkPausedAt=Date.now();save();draw();return}
+    if(b.id==='v24finish'){if(!v.walkPausedAt)v.walkPausedAt=Date.now();save();draw();openWalkSheet('finish');return}
+    if(b.id==='v24newwalk'){openWalkSheet('new');return}
+    if(b.dataset.v24edit!==undefined){openWalkSheet('edit',+b.dataset.v24edit);return}
+    if(b.id==='v24cancel'){document.getElementById('v24sheet').hidden=true;return}
+    if(b.id==='v24delete'){if(walkSheet&&confirm('Excluir esta caminhada?')){walks().splice(walkSheet.idx,1);save();draw()}return}
+    if(b.id==='v24save'&&walkSheet){
+      const minutes=Number(document.getElementById('v24min').value.replace(',','.')),km=Number(document.getElementById('v24km').value.replace(',','.')||0),err=document.getElementById('v24err');
+      if(!(minutes>=1)){err.textContent='Informe a duração em minutos.';err.hidden=false;return}
+      if(!(km>=0)){err.textContent='Informe uma distância válida.';err.hidden=false;return}
+      const rec={date:document.getElementById('v24date').value||today(),minutes:Math.round(minutes),km,note:document.getElementById('v24note').value.trim()};
+      if(walkSheet.mode==='edit')Object.assign(walks()[walkSheet.idx],rec);else walks().push(rec);
+      if(walkSheet.mode==='finish'){delete v.activeWalkStart;delete v.walkPausedAt;delete v.walkPausedTotal}
+      walkSheet=null;save();draw();return;
+    }
+  });
 
   let activeTab='home';
   function render(){
     const nav=document.getElementById('nav');
-    const list=document.getElementById('list');if(!list)return;
+    const list=document.getElementById('list');if(!list)return;const pf=document.querySelector('.pf');
     let panel=document.getElementById('v2top');if(!panel){panel=document.createElement('div');panel.id='v2top';list.before(panel)}
     panel.innerHTML=`<div class="v22tabbar" role="tablist" aria-label="Navegação principal">
-      <button data-v22tab="home" class="${activeTab==='home'?'active':''}"><span>⌂</span><small>Início</small></button>
-      <button data-v22tab="train" class="${activeTab==='train'?'active':''}"><span>🏋</span><small>Treinos</small></button>
-      <button data-v22tab="evolution" class="${activeTab==='evolution'?'active':''}"><span>↗</span><small>Evolução</small></button>
-      <button data-v22tab="walk" class="${activeTab==='walk'?'active':''}"><span>🚶</span><small>Caminhadas</small></button>
+      <button data-v22tab="home" class="${activeTab==='home'?'active':''}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><small>Início</small></button>
+      <button data-v22tab="train" class="${activeTab==='train'?'active':''}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6v12M18 6v12M3 9v6M21 9v6M6 12h12"/></svg><small>Treinos</small></button>
+      <button data-v22tab="evolution" class="${activeTab==='evolution'?'active':''}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg><small>Evolução</small></button>
+      <button data-v22tab="walk" class="${activeTab==='walk'?'active':''}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4.5" r="1.8"/><path d="M9 21l2-6-2-3 3-3 3 3 2 2M11 15l3 2v4M12 9l-3 2-1 3"/></svg><small>Caminhadas</small>${v2().activeWalkStart?'<i class="v24dot"></i>':''}</button>
     </div>
-    <div id="v22home" class="v22tabpage" ${activeTab==='home'?'':'hidden'}>${dashboard()}${routinePanel()}<details class="v22backup"><summary>Backup e segurança</summary><p class="v2muted">Salvamento automático neste aparelho.</p><div class="v2row"><button class="v2btn" id="v2backup">Exportar backup</button><button class="v2btn" id="v2restore">Restaurar backup</button><input id="v2file" type="file" accept="application/json,.json" class="v2hide"></div></details></div>
+    <div id="v22home" class="v22tabpage" ${activeTab==='home'?'':'hidden'}>${dashboard()}${routinePanel()}</div>
     <div id="v22train" class="v22tabpage" ${activeTab==='train'?'':'hidden'}></div>
     <div id="v22evolution" class="v22tabpage" ${activeTab==='evolution'?'':'hidden'}>${calendarPanel()}${evolutionPanel()}${historyPanel()}</div>
     <div id="v22walk" class="v22tabpage" ${activeTab==='walk'?'':'hidden'}>${walkingPanel()}</div>`;
     const train=document.getElementById('v22train');
+    const homeEl=document.getElementById('v22home');if(pf&&homeEl){pf.style.margin='14px 0 0';homeEl.appendChild(pf)}
     if(nav)train.appendChild(nav);
     const hint=document.getElementById('v2navhint');if(hint)train.appendChild(hint);
     train.appendChild(list);
     const reset=document.getElementById('reset');if(reset)train.appendChild(reset);
     exerciseTools();
     if(walkClockInterval)clearInterval(walkClockInterval);
-    if(v2().activeWalkStart){walkClockInterval=setInterval(()=>{const el=document.getElementById('v22walkclock');if(!el)return;const secs=Math.max(0,Math.floor((Date.now()-v2().activeWalkStart)/1000));el.textContent=`${String(Math.floor(secs/3600)).padStart(2,'0')}:${String(Math.floor((secs%3600)/60)).padStart(2,'0')}:${String(secs%60).padStart(2,'0')}`},1000)}
+    if(v2().activeWalkStart){walkClockInterval=setInterval(()=>{const el=document.getElementById('v22walkclock');if(el&&!v2().walkPausedAt)el.textContent=v24Fmt(v24Elapsed())},1000)}
   }
 
   draw=function(){baseDraw();render()};
