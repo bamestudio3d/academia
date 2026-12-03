@@ -5,7 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#000000">
 <meta name="robots" content="noindex">
-<style>body{margin:0}[hidden]{display:none!important}</style>
+<style>body{margin:0}[hidden]{display:none!important}
+/* V2.2: evolução e caminhadas */
+.v22panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:15px;margin:12px 0;color:var(--fg)}
+.v22title{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}.v22title strong{font-size:15px}.v22muted{font-size:11px;color:var(--mut)}
+.v22metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.v22metric{background:var(--c2);border-radius:12px;padding:10px;min-width:0}.v22metric b{display:block;font-size:20px;color:var(--ac)}.v22metric span{font-size:10px;color:var(--mut)}
+.v22chart{width:100%;height:auto;display:block;overflow:visible}.v22select,.v22input{width:100%;box-sizing:border-box;background:var(--c2);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:10px;font:600 13px Inter,sans-serif;min-width:0}.v22form{display:grid;grid-template-columns:1fr 1fr;gap:8px}.v22form label{font-size:11px;color:var(--mut);display:grid;gap:5px}.v22form .wide{grid-column:1/-1}.v22walkactions{display:flex;gap:8px;margin-top:10px}.v22walkactions button{flex:1}.v22walkitem{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:12px}.v22walkitem span:last-child{text-align:right;color:var(--mut);white-space:nowrap}.v22empty{font-size:12px;color:var(--mut);padding:10px 0}.v22tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px}.v22tabs button{border:1px solid var(--line);background:var(--c2);color:var(--fg);border-radius:10px;padding:8px 11px;font-weight:700;font-size:11px}.v22tabs button.active{background:var(--ac);color:#062015;border-color:var(--ac)}
+@media(max-width:420px){.v22metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.v22metric b{font-size:17px}.v22panel{padding:12px}}
+</style>
 </head>
 <body>
 <title>Meu Treino</title>
@@ -74,6 +81,10 @@ $('reset').innerHTML=R();fill();draw();
 .v2exercise{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}.v2timer{font:700 20px 'Space Grotesk',sans-serif;color:var(--ac);min-width:65px;text-align:center}
 .v2history{max-height:180px;overflow:auto}.v2historyitem{padding:8px 0;border-bottom:1px solid var(--line);font-size:12px;display:flex;justify-content:space-between;gap:8px}
 .v2status{font-size:11px;color:var(--ac);margin-top:7px}.v2danger{color:#ff8b8b}.v2hide{display:none!important}
+
+/* Interface simplificada e assistente de rotina */
+.v2compact{padding:13px 14px}.v2backup{margin-top:12px;border-top:1px solid var(--line);padding-top:9px}.v2backup summary{font-size:12px;font-weight:650;cursor:pointer;color:var(--fg)}
+.v2routine-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.v2routine-day{min-width:0;background:var(--c2);border:1px solid var(--line);border-radius:13px;padding:10px 8px;display:flex;flex-direction:column;gap:4px}.v2routine-day b{color:var(--ac);font-size:12px}.v2routine-day span{font-size:12px;font-weight:650;overflow-wrap:anywhere}.v2routine-day small{font-size:10px;color:var(--mut)}.v2routine-note{margin:12px 0;padding:11px 12px;background:var(--c2);border-radius:13px}.v2routine-note b{font-size:12px;color:var(--ac)}.v2routine-note p{font-size:12px;line-height:1.5;color:var(--mut);margin:5px 0 0}.v2savedpref{display:block;margin-top:8px}.v2modal[hidden]{display:none}.v2modal{position:fixed;inset:0;z-index:9999;background:#000b;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}.v2modalbox{width:min(100%,440px);max-height:90vh;overflow:auto;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:20px;padding:17px;box-shadow:0 20px 60px #0008}.v2close{border:0;background:var(--c2);color:var(--fg);font-size:24px;width:34px;height:34px;border-radius:10px}.v2label{display:block;font-size:12px;font-weight:650;margin:13px 0 5px}.v2modalbox select{width:100%;box-sizing:border-box;background:var(--c2);color:var(--fg);border:1px solid var(--line);border-radius:11px;padding:11px;font:600 13px Inter,sans-serif}.v2choice{display:grid;gap:8px}.v2choice label{display:flex;gap:9px;align-items:flex-start;padding:10px;background:var(--c2);border:1px solid var(--line);border-radius:12px}.v2choice input{margin-top:3px;accent-color:var(--ac)}.v2choice span{display:grid;gap:3px;font-size:12px}.v2choice small{font-size:11px;line-height:1.4;color:var(--mut)}.v2preview{margin-top:12px;padding:12px;background:color-mix(in srgb,var(--ac) 10%,var(--card));border:1px solid var(--line);border-radius:13px}.v2preview b{font-size:12px}.v2preview p{font-size:12px;line-height:1.45;color:var(--mut);margin:5px 0 0}
 </style>
 <script>
 (()=>{
@@ -86,19 +97,68 @@ $('reset').innerHTML=R();fill();draw();
   const exData=(d,i)=>v2().exercises[exKey(d,i)]||(v2().exercises[exKey(d,i)]={sets:3,reps:12,load:'',rest:90,note:''});
   const status=(msg)=>{const el=document.getElementById('v2status');if(el)el.textContent=msg};
   load=function(){baseLoad();if(S.customDays)Object.assign(D,S.customDays);if(S.dayNames)for(const k of Object.keys(S.dayNames))if(D[k])D[k].t=S.dayNames[k]};
-  save=function(){S.day=day;try{localStorage[KEY[who]]=JSON.stringify(S);status('Salvo automaticamente neste aparelho ✓')}catch(e){status('Não foi possível salvar. Faça um backup e libere espaço no navegador.')}};
-  function startTimer(seconds,node){if(timerInterval)clearInterval(timerInterval);timerNode=node;timerEnd=Date.now()+seconds*1000;const tick=()=>{const left=Math.max(0,Math.ceil((timerEnd-Date.now())/1000));if(timerNode)timerNode.textContent=`${String(Math.floor(left/60)).padStart(2,'0')}:${String(left%60).padStart(2,'0')}`;if(left<=0){clearInterval(timerInterval);timerInterval=null;if(timerNode)timerNode.textContent='00:00';try{if(navigator.vibrate)navigator.vibrate([180,100,180])}catch(e){}}};tick();timerInterval=setInterval(tick,250)}
+  save=function(){
+    S.day=day;
+    try{
+      const storageKey=KEY[who], old=localStorage.getItem(storageKey);
+      // Mantém uma cópia local anterior para recuperação, sem depender de download.
+      if(old) localStorage.setItem(`meutreino_recovery_${who}`,old);
+      const checked=D[day].x.filter((x,i)=>!!(S[day]||{})[i]).length;
+      const total=D[day].x.length;
+      S.v2=S.v2||{exercises:{},history:[]};
+      S.v2.sessions=S.v2.sessions||[];
+      if(checked>0 && checked<total && !S.v2.activeSession){S.v2.activeSession={day,title:D[day].t,startedAt:Date.now()};}
+      if(total>0 && checked===total && S.v2.activeSession && S.v2.activeSession.day===day){
+        const started=S.v2.activeSession.startedAt;
+        const session={date:today(),day,title:D[day].t,startedAt:started,finishedAt:Date.now(),durationMin:Math.max(1,Math.round((Date.now()-started)/60000)),exerciseCount:total};
+        const last=S.v2.sessions[S.v2.sessions.length-1];
+        if(!last || last.finishedAt!==session.finishedAt) S.v2.sessions.push(session);
+        S.v2.lastSessionSummary=session;
+        delete S.v2.activeSession;
+      }
+      localStorage.setItem(storageKey,JSON.stringify(S));
+      status('Salvo automaticamente neste aparelho ✓');
+    }catch(e){status('Não foi possível salvar. Exporte um backup e verifique o espaço do navegador.');}
+  };
+  let timerRemaining=60,timerPaused=false;
+  function paintTimer(){if(!timerNode)return;const left=Math.max(0,timerRemaining);timerNode.textContent=`${String(Math.floor(left/60)).padStart(2,'0')}:${String(left%60).padStart(2,'0')}`;timerNode.classList.toggle('is-running',!!timerInterval);timerNode.classList.toggle('is-done',left===0)}
+  function startTimer(seconds,node){if(timerInterval)clearInterval(timerInterval);timerNode=node;timerRemaining=Math.max(0,Number(seconds)||0);timerPaused=false;timerEnd=Date.now()+timerRemaining*1000;const tick=()=>{timerRemaining=Math.max(0,Math.ceil((timerEnd-Date.now())/1000));paintTimer();if(timerRemaining<=0){clearInterval(timerInterval);timerInterval=null;timerPaused=false;try{if(navigator.vibrate)navigator.vibrate([180,100,180])}catch(e){}}};tick();if(timerRemaining>0)timerInterval=setInterval(tick,200)}
+  function pauseTimer(){if(!timerInterval)return;timerRemaining=Math.max(0,Math.ceil((timerEnd-Date.now())/1000));clearInterval(timerInterval);timerInterval=null;timerPaused=true;paintTimer()}
+  function resetTimer(seconds,node){if(timerInterval)clearInterval(timerInterval);timerInterval=null;timerPaused=false;timerRemaining=Math.max(0,Number(seconds)||0);timerNode=node;paintTimer()}
   function dashboard(){
     const history=v2().history||[], month=history.filter(h=>h.date&&h.date.slice(0,7)===today().slice(0,7)).length;
     const weekStart=new Date();weekStart.setHours(0,0,0,0);weekStart.setDate(weekStart.getDate()-((weekStart.getDay()+6)%7));
     const week=history.filter(h=>{const d=new Date(h.date+'T12:00:00');return d>=weekStart}).length;
-    return `<section class="v2panel"><div class="v2head"><strong>Seu acompanhamento</strong><span class="v2muted">${who==='eu'?'Meu treino':'Treino dela'}</span></div><div class="v2grid"><div class="v2stat"><b>${week}</b><span>registros nesta semana</span></div><div class="v2stat"><b>${month}</b><span>registros neste mês</span></div></div><p class="v2muted">Registre o resultado de cada exercício para construir seu histórico de evolução.</p><div class="v2row"><button class="v2btn" id="v2backup">Exportar backup</button><button class="v2btn" id="v2restore">Restaurar backup</button><input id="v2file" type="file" accept="application/json,.json" class="v2hide"></div><div class="v2status" id="v2status">Salvamento automático ativado neste aparelho.</div></section>`;
+    const active=S.v2?.activeSession;
+    const last=S.v2?.lastSessionSummary;
+    const summary=last?`<div class="v23summary"><b>Último treino concluído</b><span>${safe(last.title||('Treino '+last.day))} · ${safe(last.date)} · ${safe(last.durationMin)} min</span></div>`:'';
+    const activeBox=active?`<div class="v23active"><b>Treino em andamento</b><span>${safe(active.title||('Treino '+active.day))}</span><button class="v2btn primary" data-v23resume="${safe(active.day)}">Continuar treino</button></div>`:'';
+    return `<section class="v2panel v2compact"><div class="v2head"><strong>Acompanhamento</strong><span class="v2muted">${who==='eu'?'Meu treino':'Treino dela'}</span></div><div class="v2grid"><div class="v2stat"><b>${week}</b><span>registros nesta semana</span></div><div class="v2stat"><b>${month}</b><span>registros neste mês</span></div></div>${activeBox}${summary}<details class="v2backup"><summary>Backup e segurança</summary><p class="v2muted">Salvamento automático e cópia local de recuperação neste aparelho.</p><div class="v2row"><button class="v2btn" id="v2backup">Exportar backup</button><button class="v2btn" id="v2restore">Restaurar arquivo</button><button class="v2btn" data-v23recover>Recuperar cópia local</button><input id="v2file" type="file" accept="application/json,.json" class="v2hide"></div><div class="v2status" id="v2status">Salvamento automático ativado neste aparelho.</div></details></section>`;
   }
-  function dayManager(){
-    const custom=Object.keys(D).filter(k=>!['A','B','C'].includes(k));
-    const opts=Object.keys(ALL[who]).flatMap(k=>ALL[who][k].x).filter((x,i,a)=>a.findIndex(y=>y.n===x.n)===i).map(x=>`<option value="${safe(x.n)}">${safe(x.n)}</option>`).join('');
-    const isCustom=!['A','B','C'].includes(day);
-    return `<section class="v2panel"><div class="v2head"><strong>Personalizar meus dias</strong><span class="v2muted">${Object.keys(D).length} dias</span></div><div class="v2row"><button class="v2btn primary" id="v2addday">+ Criar dia de treino</button>${isCustom?'<button class="v2btn v2danger" id="v2deleteday">Excluir este dia</button>':''}</div><div class="v2row"><div class="v2field"><label>Nome deste dia</label><input id="v2dayname" value="${safe(D[day].t)}"></div><button class="v2btn" id="v2rename">Salvar nome</button></div>${isCustom?`<div class="v2row"><div class="v2field"><label>Adicionar exercício da biblioteca</label><select id="v2exercise"><option value="">Selecione um exercício</option>${opts}</select></div><button class="v2btn" id="v2addexercise">Adicionar</button></div>`:''}<p class="v2muted">Os dias A, B e C originais permanecem preservados. Novos dias e exercícios são salvos no perfil selecionado.</p></section>`;
+  function routinePanel(){
+    const keys=Object.keys(D);
+    const names=keys.map(k=>`<div class="v2routine-day"><b>${safe(k)}</b><span>${safe(D[k].t)}</span><small>${D[k].x.length} exercícios</small></div>`).join('');
+    const pref=v2().routinePrefs||{};
+    const days=Number(pref.days||3),rawSplit=pref.split||'fullbody',split=['fullbody','upperlower','ppl','muscle'].includes(rawSplit)?rawSplit:'fullbody';
+    const labels={fullbody:'Corpo todo',upperlower:'Superiores e inferiores',ppl:'Empurrar · puxar · pernas',muscle:'Um grupo por dia'};
+    return `<section class="v2panel v2routine"><div class="v2head"><strong>Minha rotina</strong><span class="v2muted">${keys.length} dias</span></div><div class="v2routine-list">${names}</div><div class="v2routine-selected"><span>Divisão escolhida</span><b>${labels[split]||'Sugestão do aplicativo'} · ${days} dias/semana</b></div><button class="v2btn primary" id="v2openroutine">Ver sugestões de treino</button></section>
+    <div class="v2modal" id="v2routineModal" hidden><div class="v2modalbox v2suggestbox"><div class="v2head"><strong>Escolha uma divisão</strong><button class="v2close" id="v2closeroutine" aria-label="Fechar">×</button></div><p class="v2muted">Você escolhe quantos dias pode treinar. Eu sugiro como distribuir os grupos musculares.</p><label class="v2label">Dias por semana</label><select id="v2prefdays"><option value="2" ${days===2?'selected':''}>2 dias</option><option value="3" ${days===3?'selected':''}>3 dias</option><option value="4" ${days===4?'selected':''}>4 dias</option><option value="5" ${days===5?'selected':''}>5 dias</option><option value="6" ${days===6?'selected':''}>6 dias</option></select><label class="v2label">Objetivo</label><select id="v2prefgoal"><option value="condicionamento geral" ${(!pref.goal||pref.goal==='condicionamento geral')?'selected':''}>Saúde e condicionamento</option><option value="ganho de massa muscular" ${pref.goal==='ganho de massa muscular'?'selected':''}>Ganho de massa muscular</option><option value="força" ${pref.goal==='força'?'selected':''}>Força</option><option value="mobilidade e disposição" ${pref.goal==='mobilidade e disposição'?'selected':''}>Mobilidade e disposição</option></select><label class="v2label">Tipos de divisão</label><div class="v2splitoptions">
+      <label class="v2splitcard"><input type="radio" name="v2split" value="fullbody" ${split==='fullbody'?'checked':''}><span><b>Corpo todo</b><small>Treina os principais grupos em cada sessão, mudando a ênfase.</small><em>Boa opção para 2–3 dias</em></span></label>
+      <label class="v2splitcard"><input type="radio" name="v2split" value="upperlower" ${split==='upperlower'?'checked':''}><span><b>Superiores e inferiores</b><small>Alterna pernas e glúteos com peito, costas, ombros e braços.</small><em>Boa opção para 4 dias</em></span></label>
+      <label class="v2splitcard"><input type="radio" name="v2split" value="ppl" ${split==='ppl'?'checked':''}><span><b>Empurrar · puxar · pernas</b><small>Separa peito/ombros/tríceps, costas/bíceps e pernas.</small><em>Mais adequada a 3–6 dias</em></span></label>
+      <label class="v2splitcard"><input type="radio" name="v2split" value="muscle" ${split==='muscle'?'checked':''}><span><b>Grupos musculares separados</b><small>Um foco principal por dia, com sessões mais específicas.</small><em>Geralmente melhor com 5–6 dias</em></span></label>
+    </div><div class="v2preview" id="v2routinePreview">${routineSuggestion(days,split)}</div><div class="v2row"><button class="v2btn" id="v2closeroutine2">Voltar</button><button class="v2btn primary" id="v2saveroutine">Salvar escolha</button></div><p class="v2muted v2smallnote">Esta escolha salva a divisão desejada. As fichas atuais continuam preservadas; depois montaremos os exercícios adequados aos seus equipamentos.</p></div></div>`;
+  }
+  function routineSuggestion(n,sp){
+    const map={
+      fullbody:n===2?['Corpo todo A · ênfase pernas','Corpo todo B · ênfase superiores']:n===3?['Corpo todo A · ênfase pernas','Corpo todo B · ênfase superiores','Corpo todo C · ênfase geral']:['Corpo todo A/B','Variar ênfases e exercícios','Distribuir recuperação entre sessões'],
+      upperlower:n===2?['Superiores','Inferiores']:n===3?['Superiores','Inferiores','Corpo todo']:['Superiores A','Inferiores A','Superiores B','Inferiores B'],
+      ppl:['Empurrar: peito, ombros e tríceps','Puxar: costas e bíceps','Pernas: quadríceps, posteriores e glúteos'],
+      muscle:['Pernas e glúteos','Peito e tríceps','Costas e bíceps','Ombros e abdômen','Complementos e condicionamento']
+    };
+    const arr=map[sp]||map.fullbody,items=Array.from({length:n},(_,i)=>arr[i%arr.length]);
+    const note=sp==='fullbody'?'Trabalha os principais grupos mais de uma vez na semana, variando a ênfase.':sp==='upperlower'?'Alterna regiões do corpo e facilita organizar a recuperação.':sp==='ppl'?'Divide os movimentos por função. Com 3 dias, cada divisão aparece uma vez na semana.':'É uma divisão mais específica, mas pode reduzir a frequência de estímulo de cada grupo.';
+    return `<b>Sugestão para ${n} dias</b><ul>${items.map((x,i)=>`<li><strong>Dia ${i+1}:</strong> ${x}</li>`).join('')}</ul><p>${note}</p>`;
   }
   function exerciseTools(){
     const item=D[day].x;
@@ -107,7 +167,7 @@ $('reset').innerHTML=R();fill();draw();
       if(!bd||bd.querySelector('.v2exercise'))return;
       const a=exData(day,i);
       const panel=document.createElement('div');panel.className='v2exercise';
-      panel.innerHTML=`<strong>Registrar desempenho</strong><div class="v2row"><div class="v2field"><label>Séries</label><input type="number" min="1" max="20" data-v2="sets" data-i="${i}" value="${safe(a.sets)}"></div><div class="v2field"><label>Repetições</label><input type="number" min="1" max="100" data-v2="reps" data-i="${i}" value="${safe(a.reps)}"></div><div class="v2field"><label>Carga (kg)</label><input inputmode="decimal" data-v2="load" data-i="${i}" value="${safe(a.load)}" placeholder="0"></div></div><div class="v2row"><div class="v2field"><label>Pausa (segundos)</label><input type="number" min="0" max="900" step="5" data-v2="rest" data-i="${i}" value="${safe(a.rest)}"></div><button class="v2btn primary" data-v2timer="${i}">Iniciar pausa</button><span class="v2timer" id="v2timer-${i}">--:--</span></div><div class="v2row"><div class="v2field"><label>Observações</label><input data-v2="note" data-i="${i}" value="${safe(a.note)}" placeholder="Como foi este exercício?"></div></div><div class="v2row"><button class="v2btn primary" data-v2record="${i}">Registrar resultado</button><span class="v2muted">Salva data, carga, séries e repetições</span>${!['A','B','C'].includes(day)?`<button class="v2btn v2danger" data-v2remove="${i}">Remover exercício</button>`:''}</div>`;
+      panel.innerHTML=`<strong>Registrar desempenho</strong><div class="v2row"><div class="v2field"><label>Séries</label><input type="number" min="1" max="20" data-v2="sets" data-i="${i}" value="${safe(a.sets)}"></div><div class="v2field"><label>Repetições</label><input type="number" min="1" max="100" data-v2="reps" data-i="${i}" value="${safe(a.reps)}"></div><div class="v2field"><label>Carga (kg)</label><input inputmode="decimal" data-v2="load" data-i="${i}" value="${safe(a.load)}" placeholder="0"></div></div><div class="v2restcard"><div class="v2resttop"><span>DESCANSO</span><label><input type="number" min="0" max="900" step="5" data-v2="rest" data-i="${i}" value="${safe(a.rest)}"> seg</label></div><div class="v2restclock" id="v2timer-${i}">${String(Math.floor((Number(a.rest)||60)/60)).padStart(2,'0')}:${String((Number(a.rest)||60)%60).padStart(2,'0')}</div><div class="v2restactions"><button class="v2btn primary" data-v2timer="${i}">▶ Iniciar</button><button class="v2btn" data-v2pause="${i}">Pausar</button><button class="v2btn v2resetbtn" data-v2reset="${i}" aria-label="Reiniciar cronômetro">↺</button></div></div><div class="v2row"><div class="v2field"><label>Observação (opcional)</label><input data-v2="note" data-i="${i}" value="${safe(a.note)}" placeholder="Anotação rápida"></div></div><div class="v2row"><button class="v2btn primary" data-v2record="${i}">Registrar resultado</button>${!['A','B','C'].includes(day)?`<button class="v2btn v2danger" data-v2remove="${i}">Remover exercício</button>`:''}</div>`;
       bd.appendChild(panel);
     });
   }
@@ -115,14 +175,78 @@ $('reset').innerHTML=R();fill();draw();
     const hs=(v2().history||[]).slice().reverse().slice(0,12);
     return `<section class="v2panel"><div class="v2head"><strong>Últimos registros</strong><span class="v2muted">${v2().history.length} no total</span></div><div class="v2history">${hs.length?hs.map(h=>`<div class="v2historyitem"><span><b>${safe(h.exercise)}</b><br><span class="v2muted">${safe(h.date)} · Treino ${safe(h.day)}</span></span><span>${safe(h.load||'—')} kg · ${safe(h.sets)} × ${safe(h.reps)}</span></div>`).join(''):'<p class="v2muted">Ainda não há registros. Abra um exercício e toque em “Registrar resultado”.</p>'}</div></section>`;
   }
+
+  const walks=()=>v2().walks||(v2().walks=[]);
+  function svgLine(values,labels){
+    if(!values.length)return '<div class="v22empty">Registre alguns treinos para visualizar sua evolução.</div>';
+    const w=320,h=132,pad=24,min=Math.min(...values),max=Math.max(...values),range=max-min||1;
+    const pts=values.map((v,i)=>[pad+(values.length===1?0:i*(w-2*pad)/(values.length-1)),h-pad-(v-min)/range*(h-2*pad)]);
+    const path=pts.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join(' ');
+    return `<svg class="v22chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="Gráfico de evolução"><path d="M${pad} ${pad}V${h-pad}H${w-pad}" fill="none" stroke="currentColor" opacity=".18"/><path d="${path}" fill="none" stroke="#28f59a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${pts.map((q,i)=>`<circle cx="${q[0]}" cy="${q[1]}" r="4" fill="#28f59a"/><text x="${q[0]}" y="${h-5}" fill="currentColor" opacity=".65" font-size="9" text-anchor="middle">${safe(labels[i]||'')}</text>`).join('')}</svg>`;
+  }
+  function svgBars(values,labels){
+    if(!values.length)return '<div class="v22empty">Ainda não há treinos registrados.</div>';
+    const w=320,h=128,p=20,max=Math.max(1,...values),bw=Math.min(34,(w-2*p)/values.length*.55),slot=(w-2*p)/values.length;
+    return `<svg class="v22chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="Frequência semanal">${values.map((v,i)=>{const bh=v/max*78,x=p+i*slot+(slot-bw)/2,y=88-bh;return `<rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="5" fill="#28f59a"/><text x="${x+bw/2}" y="${y-5}" fill="currentColor" font-size="9" text-anchor="middle">${v}</text><text x="${x+bw/2}" y="108" fill="currentColor" opacity=".65" font-size="9" text-anchor="middle">${safe(labels[i])}</text>`}).join('')}</svg>`;
+  }
+  function calendarPanel(){
+    const hist=v2().history||[], sessions=v2().sessions||[], walk=walks();
+    const activeDates=new Set([...hist.map(x=>x.date),...sessions.map(x=>x.date),...walk.map(x=>x.date)].filter(Boolean));
+    const now=new Date(),year=now.getFullYear(),month=now.getMonth(),first=new Date(year,month,1),days=new Date(year,month+1,0).getDate();
+    const offset=(first.getDay()+6)%7, cells=[];
+    for(let i=0;i<offset;i++)cells.push('<span class="v23day blank"></span>');
+    for(let d=1;d<=days;d++){
+      const key=`${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      const trained=(sessions.some(x=>x.date===key)||hist.some(x=>x.date===key)), walked=walk.some(x=>x.date===key);
+      cells.push(`<span class="v23day ${trained?'trained':''} ${walked?'walked':''}" title="${trained?'Treino ':''}${walked?'Caminhada':''}">${d}</span>`);
+    }
+    const monthName=first.toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+    return `<section class="v22panel"><div class="v22title"><strong>Calendário de atividades</strong><span class="v22muted">${safe(monthName)}</span></div><div class="v23calendar"><div class="v23weekdays">${['S','T','Q','Q','S','S','D'].map(x=>`<span>${x}</span>`).join('')}</div><div class="v23days">${cells.join('')}</div></div><div class="v23legend"><span><i class="trained"></i> Academia</span><span><i class="walked"></i> Caminhada</span></div></section>`;
+  }
+
+  function evolutionPanel(){
+    const hist=v2().history||[], names=[...new Set(hist.map(h=>h.exercise))];
+    const selected=names.includes(v2().chartExercise)?v2().chartExercise:(names[0]||'');
+    v2().chartExercise=selected;
+    const records=hist.filter(h=>h.exercise===selected&&Number(h.load)>0).slice(-8);
+    const weeks=[];for(let i=3;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i*7);const start=new Date(d);start.setDate(d.getDate()-6);const count=new Set(hist.filter(h=>{const x=new Date(h.date+'T12:00:00');return x>=start&&x<=d}).map(h=>h.date)).size;weeks.push(count)}
+    const labels=weeks.map((_,i)=>`${4-i}ª sem.`);
+    return `<section class="v22panel"><div class="v22title"><strong>Evolução</strong><span class="v22muted">Dados registrados</span></div><div class="v22title"><b style="font-size:12px">Frequência de treinos</b><span class="v22muted">Últimas 4 semanas</span></div>${svgBars(weeks,labels)}<div class="v22title" style="margin-top:14px"><b style="font-size:12px">Evolução das cargas</b></div><select class="v22select" id="v22exercise">${names.length?names.map(n=>`<option ${n===selected?'selected':''}>${safe(n)}</option>`).join(''):'<option value="">Nenhum exercício registrado</option>'}</select>${records.length?svgLine(records.map(r=>Number(r.load)),records.map(r=>r.date.slice(5))):'<div class="v22empty">Registre carga nos exercícios para acompanhar a evolução.</div>'}<div class="v22muted">O gráfico considera somente cargas informadas. Não estima nem inventa resultados.</div></section>`;
+  }
+  let walkClockInterval=null;
+  function walkingPanel(){
+    const data=walks(),list=data.slice().reverse().slice(0,8),total=data.reduce((a,w)=>a+Number(w.minutes||0),0),km=data.reduce((a,w)=>a+Number(w.km||0),0);
+    const active=v2().activeWalkStart||null;
+    const elapsed=active?Math.max(0,Math.floor((Date.now()-active)/1000)):0;
+    const clock=`${String(Math.floor(elapsed/3600)).padStart(2,'0')}:${String(Math.floor((elapsed%3600)/60)).padStart(2,'0')}:${String(elapsed%60).padStart(2,'0')}`;
+    return `<section class="v22panel v22walkscreen"><div class="v22title"><strong>Caminhadas</strong><span class="v22muted">${data.length} registradas</span></div><div class="v22metrics"><div class="v22metric"><b>${data.length}</b><span>caminhadas</span></div><div class="v22metric"><b>${total}</b><span>minutos</span></div><div class="v22metric"><b>${km.toFixed(1)}</b><span>quilômetros</span></div></div><div class="v22walklive"><div class="v22walklabel">${active?'CAMINHADA EM ANDAMENTO':'PRONTO PARA CAMINHAR'}</div><div class="v22walkclock" id="v22walkclock">${clock}</div><button class="v2btn primary v22walkmain" id="${active?'v22finishwalk':'v22startwalk'}">${active?'■ Finalizar caminhada':'▶ Iniciar caminhada'}</button>${active?'<div class="v22muted" style="text-align:center;margin-top:8px">O tempo continua contando mesmo se você mudar de aba.</div>':''}</div>${list.length?`<div class="v22walkrecent"><b>Recentes</b>${list.map(w=>`<div class="v22walkitem"><span>${safe(w.date)}${w.note?' · '+safe(w.note):''}</span><span>${safe(w.minutes)} min${Number(w.km)>0?' · '+Number(w.km).toFixed(1)+' km':''}</span></div>`).join('')}</div>`:'<div class="v22empty">Suas caminhadas registradas aparecerão aqui.</div>'}</section>`;
+  }
+
+  let activeTab='home';
   function render(){
     const nav=document.getElementById('nav');
-    if(nav&&!document.getElementById('v2navhint')){const hint=document.createElement('p');hint.id='v2navhint';hint.className='v2muted';hint.textContent='Selecione A, B ou C — ou crie novos dias em Personalizar meus dias.';nav.after(hint)}
     const list=document.getElementById('list');if(!list)return;
     let panel=document.getElementById('v2top');if(!panel){panel=document.createElement('div');panel.id='v2top';list.before(panel)}
-    panel.innerHTML=dashboard()+dayManager()+historyPanel();
+    panel.innerHTML=`<div class="v22tabbar" role="tablist" aria-label="Navegação principal">
+      <button data-v22tab="home" class="${activeTab==='home'?'active':''}"><span>⌂</span><small>Início</small></button>
+      <button data-v22tab="train" class="${activeTab==='train'?'active':''}"><span>🏋</span><small>Treinos</small></button>
+      <button data-v22tab="evolution" class="${activeTab==='evolution'?'active':''}"><span>↗</span><small>Evolução</small></button>
+      <button data-v22tab="walk" class="${activeTab==='walk'?'active':''}"><span>🚶</span><small>Caminhadas</small></button>
+    </div>
+    <div id="v22home" class="v22tabpage" ${activeTab==='home'?'':'hidden'}>${dashboard()}${routinePanel()}<details class="v22backup"><summary>Backup e segurança</summary><p class="v2muted">Salvamento automático neste aparelho.</p><div class="v2row"><button class="v2btn" id="v2backup">Exportar backup</button><button class="v2btn" id="v2restore">Restaurar backup</button><input id="v2file" type="file" accept="application/json,.json" class="v2hide"></div></details></div>
+    <div id="v22train" class="v22tabpage" ${activeTab==='train'?'':'hidden'}></div>
+    <div id="v22evolution" class="v22tabpage" ${activeTab==='evolution'?'':'hidden'}>${calendarPanel()}${evolutionPanel()}${historyPanel()}</div>
+    <div id="v22walk" class="v22tabpage" ${activeTab==='walk'?'':'hidden'}>${walkingPanel()}</div>`;
+    const train=document.getElementById('v22train');
+    if(nav)train.appendChild(nav);
+    const hint=document.getElementById('v2navhint');if(hint)train.appendChild(hint);
+    train.appendChild(list);
+    const reset=document.getElementById('reset');if(reset)train.appendChild(reset);
     exerciseTools();
+    if(walkClockInterval)clearInterval(walkClockInterval);
+    if(v2().activeWalkStart){walkClockInterval=setInterval(()=>{const el=document.getElementById('v22walkclock');if(!el)return;const secs=Math.max(0,Math.floor((Date.now()-v2().activeWalkStart)/1000));el.textContent=`${String(Math.floor(secs/3600)).padStart(2,'0')}:${String(Math.floor((secs%3600)/60)).padStart(2,'0')}:${String(secs%60).padStart(2,'0')}`},1000)}
   }
+
   draw=function(){baseDraw();render()};
   document.addEventListener('input',e=>{
     const el=e.target;if(!el.matches('[data-v2]'))return;
@@ -130,6 +254,11 @@ $('reset').innerHTML=R();fill();draw();
   });
   document.addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.v22tab){activeTab=b.dataset.v22tab;draw();return;}
+    if(b.dataset.v23resume){day=b.dataset.v23resume;open=-1;activeTab='train';draw();return;}
+    if(b.hasAttribute('data-v23recover')){const raw=localStorage.getItem(`meutreino_recovery_${who}`);if(!raw){alert('Ainda não existe uma cópia local anterior para este perfil.');return;}if(!confirm('Recuperar a última cópia local? Os dados atuais deste perfil serão substituídos.'))return;try{localStorage.setItem(KEY[who],raw);load();fill();draw();status('Cópia local recuperada.');}catch(err){alert('Não foi possível recuperar a cópia local.');}return;}
+    if(b.id==='v22startwalk'){v2().activeWalkStart=Date.now();save();activeTab='walk';draw();return;}
+    if(b.id==='v22finishwalk'){const started=v2().activeWalkStart;if(!started)return;const minutes=Math.max(1,Math.round((Date.now()-started)/60000));const kmRaw=prompt('Qual foi a distância percorrida em quilômetros? (Se não souber, deixe em branco)','');if(kmRaw===null)return;const km=Number(String(kmRaw).replace(',','.'))||0;if(km<0){alert('Informe uma distância válida.');return;}walks().push({date:today(),minutes,km,note:''});delete v2().activeWalkStart;save();activeTab='walk';draw();return;}
     if(b.id==='v2addday'){
       const name=prompt('Nome do novo dia de treino:','Novo treino');if(!name||!name.trim())return;
       const keys=Object.keys(D);let key='D';while(D[key])key=String.fromCharCode(key.charCodeAt(0)+1);D[key]={t:name.trim(),x:[]};S.customDays=S.customDays||{};S.customDays[key]=D[key];day=key;save();draw();return;
@@ -140,17 +269,40 @@ $('reset').innerHTML=R();fill();draw();
     if(b.dataset.v2remove!==undefined){const i=+b.dataset.v2remove;if(confirm(`Remover ${D[day].x[i].n} deste dia?`)){D[day].x.splice(i,1);S.customDays[day]=D[day];save();draw()}return}
     if(b.dataset.v2timer!==undefined){const i=+b.dataset.v2timer,a=exData(day,i),node=document.getElementById(`v2timer-${i}`);startTimer(Math.max(0,Number(a.rest)||0),node);return}
     if(b.dataset.v2record!==undefined){const i=+b.dataset.v2record,x=D[day].x[i],a=exData(day,i);v2().history.push({date:today(),day,exercise:x.n,sets:a.sets,reps:a.reps,load:a.load,rest:a.rest,note:a.note});save();draw();return}
+    if(b.id==='v22savewalk'){
+      const date=document.getElementById('v22walkdate').value||today(),minutes=Number(document.getElementById('v22walkminutes').value),km=Number(document.getElementById('v22walkkm').value||0),note=document.getElementById('v22walknote').value.trim();
+      if(!minutes||minutes<1){alert('Informe a duração da caminhada em minutos.');return;}
+      walks().push({date,minutes,km,note});save();draw();return;
+    }
+    if(b.id==='v2openroutine'){const m=document.getElementById('v2routineModal');if(m)m.hidden=false;return}
+    if(b.classList.contains('v2modal')&&b.id==='v2routineModal'){b.hidden=true;return}
+    if(b.id==='v2closeroutine'||b.id==='v2closeroutine2'){const m=document.getElementById('v2routineModal');if(m)m.hidden=true;return}
+    if(b.id==='v2saveroutine'){
+      const days=Number(document.getElementById('v2prefdays').value),goal=document.getElementById('v2prefgoal').value,split=document.querySelector('input[name="v2split"]:checked')?.value||'app';
+      v2().routinePrefs={days,goal,split};save();draw();return;
+    }
     if(b.id==='v2backup'){
-      const data={app:'Meu Treino',version:2,createdAt:new Date().toISOString(),profiles:{treino:localStorage.getItem('treino')||'{}',treinoEla:localStorage.getItem('treinoEla')||'{}'},selected:who};
+      const data={app:'Meu Treino',version:2.4,createdAt:new Date().toISOString(),profiles:{treino:localStorage.getItem('treino')||'{}',treinoEla:localStorage.getItem('treinoEla')||'{}'},selected:who};
       const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`meu-treino-backup-${today()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status('Backup exportado. Guarde o arquivo em outro local.');return;
     }
     if(b.id==='v2restore'){document.getElementById('v2file').click();return}
   });
-  document.addEventListener('change',e=>{if(e.target.id!=='v2file'||!e.target.files[0])return;const file=e.target.files[0],reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(reader.result);if(data.app!=='Meu Treino'||!data.profiles?.treino||!data.profiles?.treinoEla)throw Error('Arquivo incompatível');if(!confirm('Restaurar este backup? Os dados atuais dos dois perfis serão substituídos.'))return;localStorage.setItem('treino',data.profiles.treino);localStorage.setItem('treinoEla',data.profiles.treinoEla);who=data.selected==='ela'?'ela':'eu';localStorage.setItem('quem',who);load();fill();draw();status('Backup restaurado com sucesso.')}catch(err){alert('Não foi possível restaurar. Verifique se selecionou um backup válido do Meu Treino.')}};reader.readAsText(file);e.target.value=''});
+  document.addEventListener('change',e=>{
+    if(e.target.id==='v22exercise'){v2().chartExercise=e.target.value;save();draw();return;}
+    if(['v2prefdays','v2prefgoal'].includes(e.target.id)||e.target.name==='v2split'){
+      const n=Number(document.getElementById('v2prefdays')?.value||3),sp=document.querySelector('input[name="v2split"]:checked')?.value||'fullbody';
+      const p=document.getElementById('v2routinePreview');if(p)p.innerHTML=routineSuggestion(n,sp);
+    }
+    if(e.target.id!=='v2file' ||!e.target.files[0])return;const file=e.target.files[0],reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(reader.result);if(data.app!=='Meu Treino'||!data.profiles?.treino||!data.profiles?.treinoEla)throw Error('Arquivo incompatível');if(!confirm('Restaurar este backup? Os dados atuais dos dois perfis serão substituídos.'))return;localStorage.setItem('treino',data.profiles.treino);localStorage.setItem('treinoEla',data.profiles.treinoEla);who=data.selected==='ela'?'ela':'eu';localStorage.setItem('quem',who);load();fill();draw();status('Backup restaurado com sucesso.')}catch(err){alert('Não foi possível restaurar. Verifique se selecionou um backup válido do Meu Treino.')}};reader.readAsText(file);e.target.value=''});
   // Rehydrate the profile data and render the enhanced interface.
   load();draw();
 })();
 </script>
 
+
+<style>
+/* V2.4 — segurança, calendário e resumo de sessão */
+.v23calendar{display:grid;gap:7px}.v23weekdays,.v23days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center}.v23weekdays span{font-size:10px;color:var(--mut);font-weight:700;padding:4px}.v23day{aspect-ratio:1;display:grid;place-items:center;border-radius:10px;background:var(--c2);font-size:11px;color:var(--fg);position:relative}.v23day.blank{background:transparent}.v23day.trained{box-shadow:inset 0 0 0 2px #2dff8f}.v23day.walked:after{content:'';position:absolute;bottom:3px;width:5px;height:5px;border-radius:50%;background:#58a6ff}.v23legend{display:flex;gap:14px;margin-top:10px;color:var(--mut);font-size:10px}.v23legend span{display:flex;align-items:center;gap:5px}.v23legend i{width:8px;height:8px;border-radius:50%;display:inline-block;background:#2dff8f}.v23legend i.walked{background:#58a6ff}.v23summary,.v23active{display:flex;flex-direction:column;gap:4px;margin-top:10px;padding:10px 11px;border-radius:12px;background:var(--c2)}.v23summary b,.v23active b{font-size:12px}.v23summary span,.v23active span{font-size:11px;color:var(--mut)}.v23active{border:1px solid rgba(45,255,143,.3)}.v23active button{margin-top:5px}
+</style>
 </body>
 </html>
