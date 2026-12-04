@@ -92,7 +92,7 @@ function fill(){$('kg').value=S.kg||'';$('id').value=S.id||'';$('al').hidden=who
 function draw(){const L=D[day].x,m=S[day]||(S[day]={});
 $('nav').innerHTML=Object.keys(D).map(k=>`<button data-d="${k}" aria-pressed="${k==day}">${ic(I[k])}<b>Treino ${k}</b></button>`).join('');
 const n=L.filter((x,i)=>m[i]).length;$('st').textContent=D[day].t+': '+n+' de '+L.length+(n==L.length?'. Treino concluído!':' feitos');const q=Math.round(n/L.length*100);$('ring').style.setProperty('--p',q);$('pc').textContent=q+'%';
-$('list').innerHTML=L.map((x,i)=>`<div class="it ${m[i]?'ok':''}"><div class="h">${x.p?`<img src="${P[x.p]}" alt="">`:`<div class="ph">${ic(I.run)}</div>`}<button class="t" data-o="${i}" aria-expanded="${open==i}"><b>${x.n}</b><span>${x.s}</span></button><button class="ck" data-c="${i}" aria-label="Marcar ${x.n}" aria-pressed="${!!m[i]}">${ic(I.ok)}</button></div>${open==i?`<div class="bd">${x.p?`<img src="${P[x.p]}" alt="${x.e}">`:''}${x.a||''}<p>${x.d}</p>${x.p?`<label>Carga usada (kg)<input data-k="${day}${i}" inputmode="decimal" value="${esc((S.c||{})[day+i])}"></label>`:''}</div>`:''}</div>`).join('')}
+$('list').innerHTML=L.map((x,i)=>`<div class="it ${m[i]?'ok':''}"><div class="h">${x.p?`<img src="${P[x.p]}" alt="">`:`<div class="ph">${ic(I.run)}</div>`}<button class="t" data-o="${i}" aria-expanded="${open==i}"><b>${x.n}</b><span>${x.s}</span></button><button class="ck" data-c="${i}" aria-label="Marcar ${x.n}" aria-pressed="${!!m[i]}">${ic(I.ok)}</button></div>${open==i?`<div class="bd">${x.p?`<img src="${P[x.p]}" alt="${x.e}">`:''}${x.a||''}<p>${x.d}</p></div>`:''}</div>`).join('')}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,r=$('reset');
 if(b.closest('#v2top')||d.v2timer!==undefined||d.v2record!==undefined||d.v2remove!==undefined)return;
 if(d.w){who=d.w;try{localStorage.quem=who}catch(e){}load();fill();r.classList.remove('arm');r.innerHTML=R();draw();return}if(d.d){day=d.d;open=-1}else if(d.o){open=open==+d.o?-1:+d.o}else if(d.c){S[day][d.c]=!S[day][d.c]}
@@ -121,12 +121,12 @@ $('reset').innerHTML=R();fill();draw();
 <script>
 (()=>{
   const baseLoad=load, baseDraw=draw, baseSave=save;
-  let timerInterval=null, timerEnd=0, timerNode=null, timerTotal=60;
+  let timerKey=null, timerInterval=null, timerEnd=0, timerNode=null, timerTotal=60;
   const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
   const safe=(v)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const v2=()=>S.v2||(S.v2={exercises:{},history:[]});
   const exKey=(d,i)=>`${d}:${i}`;
-  const exData=(d,i)=>v2().exercises[exKey(d,i)]||(v2().exercises[exKey(d,i)]={sets:3,reps:12,load:'',rest:90,note:''});
+  const exData=(d,i)=>{const a=v2().exercises[exKey(d,i)]||(v2().exercises[exKey(d,i)]={sets:3,reps:12,load:'',rest:90,note:''});const old=(S.c||{})[d+i];if(old!==undefined){if(!a.load)a.load=old;delete S.c[d+i]}return a};
   const status=(msg)=>{const el=document.getElementById('v2status');if(el)el.textContent=msg};
   load=function(){baseLoad();if(S.customDays)Object.assign(D,S.customDays);if(S.dayNames)for(const k of Object.keys(S.dayNames))if(D[k])D[k].t=S.dayNames[k]};
   save=function(){
@@ -192,6 +192,8 @@ $('reset').innerHTML=R();fill();draw();
     const note=sp==='fullbody'?'Trabalha os principais grupos mais de uma vez na semana, variando a ênfase.':sp==='upperlower'?'Alterna regiões do corpo e facilita organizar a recuperação.':sp==='ppl'?'Divide os movimentos por função. Com 3 dias, cada divisão aparece uma vez na semana.':'É uma divisão mais específica, mas pode reduzir a frequência de estímulo de cada grupo.';
     return `<b>Sugestão para ${n} dias</b><ul>${items.map((x,i)=>`<li><strong>Dia ${i+1}:</strong> ${x}</li>`).join('')}</ul><p>${note}</p>`;
   }
+  function record(i){const x=D[day].x[i],a=exData(day,i),h=v2().history,rec={date:today(),day,exercise:x.n,sets:a.sets,reps:a.reps,load:a.load,rest:a.rest,note:a.note},j=h.findIndex(r=>r.date===rec.date&&r.day===day&&r.exercise===x.n);if(j<0)h.push(rec);else h[j]=rec}
+  function backupNotice(){try{const now=Date.now(),last=Number(localStorage.meutreino_lastBackup||0);if(!localStorage.meutreino_since)localStorage.meutreino_since=now;const has=v2().history?.length||v2().walks?.length||v2().sessions?.length;if(!has)return '';const days=Math.floor((now-(last||Number(localStorage.meutreino_since)))/864e5);if(last&&days<15)return '';return `<section class="v2panel v27notice"><b>${last?`Último backup há ${days} dias`:'Você ainda não fez backup por aqui'}</b><p class="v2muted">Seus dados ficam só neste aparelho.</p><button class="v2btn primary" data-v27backup>Fazer backup agora</button></section>`}catch(e){return ''}}
   function exerciseTools(){
     const item=D[day].x;
     item.forEach((x,i)=>{
@@ -199,8 +201,10 @@ $('reset').innerHTML=R();fill();draw();
       if(!bd||bd.querySelector('.v2exercise'))return;
       const a=exData(day,i);
       const panel=document.createElement('div');panel.className='v2exercise';
-      panel.innerHTML=`<strong>Registrar desempenho</strong><div class="v2row"><div class="v2field"><label>Séries</label><input type="number" min="1" max="20" data-v2="sets" data-i="${i}" value="${safe(a.sets)}"></div><div class="v2field"><label>Repetições</label><input type="number" min="1" max="100" data-v2="reps" data-i="${i}" value="${safe(a.reps)}"></div><div class="v2field"><label>Carga (kg)</label><input inputmode="decimal" data-v2="load" data-i="${i}" value="${safe(a.load)}" placeholder="0"></div></div><div class="v2restcard"><div class="v2resttop"><span>DESCANSO</span><label><input type="number" min="0" max="900" step="5" data-v2="rest" data-i="${i}" value="${safe(a.rest)}"> seg</label></div><div class="v2restdial"><svg viewBox="0 0 72 72" aria-hidden="true"><circle class="v2resttrack" cx="36" cy="36" r="30"/><circle class="v2restprogress" cx="36" cy="36" r="30"/></svg><div class="v2restclock" id="v2timer-${i}">${String(Math.floor((Number(a.rest)||60)/60)).padStart(2,'0')}:${String((Number(a.rest)||60)%60).padStart(2,'0')}</div></div><div class="v2restactions"><button class="v2btn primary" data-v2timer="${i}">▶ Iniciar</button><button class="v2btn" data-v2pause="${i}">Pausar</button><button class="v2btn v2resetbtn" data-v2reset="${i}" aria-label="Reiniciar cronômetro">↺</button></div></div><div class="v2row"><div class="v2field"><label>Observação (opcional)</label><input data-v2="note" data-i="${i}" value="${safe(a.note)}" placeholder="Anotação rápida"></div></div><div class="v2row"><button class="v2btn primary" data-v2record="${i}">Registrar resultado</button>${!['A','B','C'].includes(day)?`<button class="v2btn v2danger" data-v2remove="${i}">Remover exercício</button>`:''}</div>`;
+      panel.innerHTML=`<strong>Registrar desempenho</strong><div class="v2row"><div class="v2field"><label>Séries</label><input type="number" min="1" max="20" data-v2="sets" data-i="${i}" value="${safe(a.sets)}"></div><div class="v2field"><label>Repetições</label><input type="number" min="1" max="100" data-v2="reps" data-i="${i}" value="${safe(a.reps)}"></div><div class="v2field"><label>Carga (kg)</label><input inputmode="decimal" data-v2="load" data-i="${i}" value="${safe(a.load)}" placeholder="0"></div></div><div class="v2restcard"><div class="v2resttop"><span>DESCANSO</span><label><input type="number" min="0" max="900" step="5" data-v2="rest" data-i="${i}" value="${safe(a.rest)}"> seg</label></div><div class="v2restdial"><svg viewBox="0 0 72 72" aria-hidden="true"><circle class="v2resttrack" cx="36" cy="36" r="30"/><circle class="v2restprogress" cx="36" cy="36" r="30"/></svg><div class="v2restclock" id="v2timer-${i}">${String(Math.floor((Number(a.rest)||60)/60)).padStart(2,'0')}:${String((Number(a.rest)||60)%60).padStart(2,'0')}</div></div><div class="v2restactions"><button class="v2btn primary" data-v2timer="${i}">▶ Iniciar</button><button class="v2btn" data-v2pause="${i}">Pausar</button><button class="v2btn v2resetbtn" data-v2reset="${i}" aria-label="Reiniciar cronômetro">↺</button></div></div><div class="v2row"><div class="v2field"><label>Observação (opcional)</label><input data-v2="note" data-i="${i}" value="${safe(a.note)}" placeholder="Anotação rápida"></div></div><div class="v2row"><button class="v2btn primary" data-v2record="${i}">${v2().history.some(r=>r.date===today()&&r.day===day&&r.exercise===x.n)?'✓ Registrado hoje · atualizar':'Registrar resultado'}</button>${!['A','B','C'].includes(day)?`<button class="v2btn v2danger" data-v2remove="${i}">Remover exercício</button>`:''}</div>`;
       bd.appendChild(panel);
+      const prev=v2().history.filter(r=>r.exercise===x.n&&r.date<today()).sort((p,q)=>p.date.localeCompare(q.date)).pop();
+      const line=document.createElement('p');line.className='v27last';line.textContent=prev?`Última vez: ${prev.load?prev.load+' kg · ':''}${prev.sets} × ${prev.reps}, em ${v24Date(prev.date)}`:'Sem registro de dias anteriores.';panel.querySelector('strong').after(line);
     });
   }
   function historyPanel(){
@@ -265,7 +269,7 @@ $('reset').innerHTML=R();fill();draw();
       cells.push(`<span class="v23day ${trained?'trained':''} ${walked?'walked':''}" title="${trained?'Treino ':''}${walked?'Caminhada':''}">${d}</span>`);
     }
     const monthName=first.toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
-    return `<section class="v22panel"><div class="v22title"><strong>Calendário de atividades</strong><span class="v22muted">${safe(monthName)}</span></div><div class="v23calendar"><div class="v23weekdays">${['S','T','Q','Q','S','S','D'].map(x=>`<span>${x}</span>`).join('')}</div><div class="v23days">${cells.join('')}</div></div><div class="v23legend"><span><i class="trained"></i> Academia</span><span><i class="walked"></i> Caminhada</span></div></section>`;
+    return `<section class="v22panel"><div class="v22title"><strong>Calendário de atividades</strong><span class="v22muted">${safe(monthName)}</span></div><div class="v23calendar"><div class="v23weekdays">${['S','T','Q','Q','S','S','D'].map(x=>`<span>${x}</span>`).join('')}</div><div class="v23days">${cells.join('')}</div></div><div class="v23legend"><span><i class="trained"></i> Academia</span><span><i class="walked"></i> Caminhada ou bike</span></div></section>`;
   }
 
   function evolutionPanel(){
@@ -289,8 +293,10 @@ $('reset').innerHTML=R();fill();draw();
       const v=v2(),c={lat:pos.coords.latitude,lon:pos.coords.longitude,at:pos.timestamp||Date.now(),accuracy:Math.round(pos.coords.accuracy||0)};
       if(!v.activeWalkStart||v.walkPausedAt)return;
       const pts=v.activeWalkPoints||(v.activeWalkPoints=[]),last=pts[pts.length-1];
-      if(!last||v24Distance(last,c)>=5){if(last)v.activeWalkKm=(Number(v.activeWalkKm)||0)+v24Distance(last,c)/1000;pts.push(c);if(pts.length>5000)pts.shift();}
-      const elapsed=Math.max(1,v24Elapsed()/3600);v.activeWalkSpeed=(Number(v.activeWalkKm)||0)/elapsed;save();
+      if(pos.coords.accuracy>30){if(status)status.textContent=`Sinal fraco (precisão de ${c.accuracy} m). Aguardando melhorar…`;return}
+      if(last&&!v.walkResumed&&v24Distance(last,c)/Math.max(1,(c.at-last.at)/1000)>(v.activeMode==='bike'?22:7))return;
+      if(v.walkResumed){delete v.walkResumed;pts.push(c)}else if(!last||v24Distance(last,c)>=5){if(last)v.activeWalkKm=(Number(v.activeWalkKm)||0)+v24Distance(last,c)/1000;pts.push(c);if(pts.length>5000)pts.shift();}
+      const secs=v24Elapsed();v.activeWalkSpeed=secs>0?(Number(v.activeWalkKm)||0)/(secs/3600):0;save();
       const km=document.getElementById('v24walkkm'),sp=document.getElementById('v24walkspeed'),count=document.getElementById('v24gpscount');if(km)km.textContent=(v.activeWalkKm||0).toFixed(2);if(sp)sp.textContent=(v.activeWalkSpeed||0).toFixed(1);if(count)count.textContent=pts.length;
       if(status)status.innerHTML=`<strong>GPS ativo</strong> · precisão aproximada de ${c.accuracy} m`;
     },err=>{if(status)status.textContent=err.code===1?'Permissão de localização negada. Ative o GPS nas configurações do navegador.':'Sinal GPS indisponível. Verifique a localização do aparelho.'},{enableHighAccuracy:true,maximumAge:1000,timeout:15000});
@@ -301,16 +307,17 @@ $('reset').innerHTML=R();fill();draw();
   function walkingPanel(){
     const data=walks(),total=data.reduce((a,w)=>a+Number(w.minutes||0),0),km=data.reduce((a,w)=>a+Number(w.km||0),0);
     const v=v2(),active=!!v.activeWalkStart,paused=active&&!!v.walkPausedAt,pts=v.activeWalkPoints||[];
-    const label=!active?'PRONTO PARA CAMINHAR':paused?'CAMINHADA PAUSADA':'GPS · CAMINHADA EM ANDAMENTO';
-    const controls=active?`<div class="walk-actions"><button class="walk-btn secondary" id="v24pause">${paused?'▶ Retomar':'Ⅱ Pausar'}</button><button class="walk-btn primary" id="v24finish">■ Finalizar</button></div>`:`<button class="walk-btn primary start" id="v24start"><span>▶</span> Iniciar caminhada</button>`;
-    const items=data.map((w,i)=>({w,i})).reverse().map(({w,i})=>`<button class="walk-history-item" data-v24edit="${i}"><span class="walk-history-icon">↗</span><span class="walk-history-main"><b>${v24Date(w.date)}</b><small>${w.note?safe(w.note):'Caminhada registrada'}</small></span><span class="walk-history-values"><b>${Number(w.km||0).toFixed(2)} km</b><small>${safe(w.minutes)} min</small></span><em>›</em></button>`).join('');
+    const bike=(active?v.activeMode:v.mode)==='bike',label=!active?(bike?'PRONTO PARA PEDALAR':'PRONTO PARA CAMINHAR'):paused?(bike?'PEDALADA PAUSADA':'CAMINHADA PAUSADA'):(bike?'GPS · PEDALADA EM ANDAMENTO':'GPS · CAMINHADA EM ANDAMENTO');
+    const modes=active?'':`<div class="v22tabs v27modes"><button data-v27mode="walk" class="${bike?'':'active'}">Caminhada</button><button data-v27mode="bike" class="${bike?'active':''}">Bicicleta</button></div>`;
+    const controls=active?`<div class="walk-actions"><button class="walk-btn secondary" id="v24pause">${paused?'▶ Retomar':'Ⅱ Pausar'}</button><button class="walk-btn primary" id="v24finish">■ Finalizar</button></div>`:`<button class="walk-btn primary start" id="v24start"><span>▶</span> Iniciar ${v.mode==='bike'?'pedalada':'caminhada'}</button>`;
+    const items=data.map((w,i)=>({w,i})).reverse().map(({w,i})=>`<button class="walk-history-item" data-v24edit="${i}"><span class="walk-history-icon">↗</span><span class="walk-history-main"><b>${v24Date(w.date)}</b><small>${w.mode==='bike'?'Bicicleta':'Caminhada'}${w.note?' · '+safe(w.note):''}</small></span><span class="walk-history-values"><b>${Number(w.km||0).toFixed(2)} km</b><small>${safe(w.minutes)} min</small></span><em>›</em></button>`).join('');
     let route='';
     if(pts.length>1){const lats=pts.map(x=>x.lat),lons=pts.map(x=>x.lon),minLat=Math.min(...lats),maxLat=Math.max(...lats),minLon=Math.min(...lons),maxLon=Math.max(...lons),dx=maxLon-minLon||0.00001,dy=maxLat-minLat||0.00001;route=pts.map(x=>`${12+(x.lon-minLon)/dx*276},${108-(x.lat-minLat)/dy*92}`).join(' ')}
     const routeSvg=route?`<polyline points="${route}" fill="none" stroke="#2dff8f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${route.split(' ').at(0).split(',')[0]}" cy="${route.split(' ').at(0).split(',')[1]}" r="5" fill="#fff"/><circle cx="${route.split(' ').at(-1).split(',')[0]}" cy="${route.split(' ').at(-1).split(',')[1]}" r="7" fill="#2dff8f" stroke="#07150d" stroke-width="3"/>`:'<path d="M20 95 Q70 20 125 78 T280 40" fill="none" stroke="#34433b" stroke-width="3" stroke-dasharray="5 7"/><circle cx="280" cy="40" r="6" fill="#52645a"/>';
     return `<section class="walk-screen">
       <div class="walk-head"><div><span class="walk-eyebrow">MOVIMENTO & BEM-ESTAR</span><h2>Caminhadas</h2><p>Seu ritmo, seu caminho.</p></div><div class="walk-head-icon">♧</div></div>
       <div class="walk-stats"><div><b>${data.length}</b><small>Atividades</small></div><div><b>${total}</b><small>Minutos totais</small></div><div><b>${km.toFixed(1)}</b><small>Km registrados</small></div></div>
-      <section class="walk-live"><div class="walk-live-top"><span class="walk-live-label"><i class="${active&&!paused?'pulse':''}"></i>${label}</span><span class="walk-gps-chip">⌖ ${active?'GPS':'GPS pronto'}</span></div>
+      ${modes}<section class="walk-live"><div class="walk-live-top"><span class="walk-live-label"><i class="${active&&!paused?'pulse':''}"></i>${label}</span><span class="walk-gps-chip">⌖ ${active?'GPS':'GPS pronto'}</span></div>
         <div class="walk-timer-wrap"><div class="v24walkring"><svg viewBox="0 0 160 160" aria-hidden="true"><circle class="track" cx="80" cy="80" r="70"/><circle class="progress" id="v24walkprogress" cx="80" cy="80" r="70"/></svg><div class="v24walkcenter"><div class="v22walkclock" id="v22walkclock">${v24Fmt(v24Elapsed())}</div><small>TEMPO DECORRIDO</small></div></div></div>
         <div class="walk-live-metrics"><div><b id="v24walkkm">${Number(v.activeWalkKm||0).toFixed(2)}</b><small>KM</small><span>Distância</span></div><div><b id="v24walkspeed">${Number(v.activeWalkSpeed||0).toFixed(1)}</b><small>KM/H</small><span>Velocidade média</span></div><div><b id="v24gpscount">${pts.length}</b><small>PTS</small><span>Pontos GPS</span></div></div>
         <div class="walk-route"><div class="walk-route-head"><b>Traçado do percurso</b><span>⌖ ${pts.length?'Registrando':'Aguardando GPS'}</span></div><svg viewBox="0 0 300 120" preserveAspectRatio="none" aria-label="Prévia do percurso GPS"><defs><pattern id="walkgrid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#27342d" stroke-width="1"/></pattern></defs><rect width="300" height="120" fill="url(#walkgrid)"/>${routeSvg}</svg></div>
@@ -319,15 +326,17 @@ $('reset').innerHTML=R();fill();draw();
       <button class="walk-manual" id="v24newwalk">＋ Registrar caminhada manualmente</button>
       <section class="walk-history"><div class="walk-history-heading"><div><span class="walk-eyebrow">SEU PROGRESSO</span><h3>Histórico recente</h3></div><span>${data.length} registros</span></div>${items||'<div class="v22empty">Suas caminhadas aparecerão aqui depois do primeiro registro.</div>'}</section>
     </section>
-    <div class="v24sheet" id="v24sheet" hidden><div class="v24box"><h3 id="v24title">Caminhada</h3><label>Data<input type="date" id="v24date"></label><label>Duração (minutos)<input id="v24min" inputmode="numeric"></label><label>Distância (km, opcional)<input id="v24km" inputmode="decimal" placeholder="Ex.: 2,5"></label><label>Observação<input id="v24note"></label><p class="v24err" id="v24err" hidden></p><div class="v24row"><button class="v24btn" id="v24cancel">Cancelar</button><button class="v24btn pri" id="v24save">Salvar</button></div><button class="v24btn dng v24wide" id="v24delete" hidden>Excluir caminhada</button></div></div>`;
+    <div class="v24sheet" id="v24sheet" hidden><div class="v24box"><h3 id="v24title">Caminhada</h3><label>Atividade<select class="v22select" id="v27sheetmode"><option value="walk">Caminhada</option><option value="bike">Bicicleta</option></select></label><label>Data<input type="date" id="v24date"></label><label>Duração (minutos)<input id="v24min" inputmode="numeric"></label><label>Distância (km, opcional)<input id="v24km" inputmode="decimal" placeholder="Ex.: 2,5"></label><label>Observação<input id="v24note"></label><p class="v24err" id="v24err" hidden></p><div class="v24row"><button class="v24btn" id="v24cancel">Cancelar</button><button class="v24btn pri" id="v24save">Salvar</button></div><button class="v24btn dng v24wide" id="v24delete" hidden>Excluir atividade</button></div></div>`;
   }
   let walkSheet=null;
   function openWalkSheet(mode,idx){
     const sh=document.getElementById('v24sheet');if(!sh)return;walkSheet={mode,idx};
     let w={date:today(),minutes:'',km:'',note:''};
     if(mode==='edit')w=walks()[idx];
-    if(mode==='finish')w={date:today(),minutes:Math.max(1,Math.round(v24Elapsed()/60)),km:'',note:''};
-    document.getElementById('v24title').textContent=mode==='edit'?'Editar caminhada':mode==='finish'?'Finalizar caminhada':'Nova caminhada';
+    if(mode==='finish')w={date:today(),minutes:Math.max(1,Math.round(v24Elapsed()/60)),km:(Number(v2().activeWalkKm)||0).toFixed(2),note:''};
+    const md=(mode==='edit'?w.mode:mode==='finish'?v2().activeMode:v2().mode)==='bike'?'bike':'walk';document.getElementById('v27sheetmode').value=md;
+    const noun=md==='bike'?'pedalada':'caminhada';
+    document.getElementById('v24title').textContent=mode==='edit'?'Editar '+noun:mode==='finish'?'Finalizar '+noun:'Nova '+noun;
     document.getElementById('v24date').value=w.date||today();
     document.getElementById('v24min').value=w.minutes||'';
     document.getElementById('v24km').value=Number(w.km)>0?String(w.km).replace('.',','):'';
@@ -338,19 +347,20 @@ $('reset').innerHTML=R();fill();draw();
   }
   document.addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b)return;const v=v2();
-    if(b.id==='v24start'){v.activeWalkStart=Date.now();v.walkPausedTotal=0;v.activeWalkKm=0;v.activeWalkSpeed=0;v.activeWalkPoints=[];delete v.walkPausedAt;save();activeTab='walk';draw();v24GpsStart();return}
-    if(b.id==='v24pause'){if(v.walkPausedAt){v.walkPausedTotal=(v.walkPausedTotal||0)+Date.now()-v.walkPausedAt;delete v.walkPausedAt;save();draw();v24GpsStart()}else{v.walkPausedAt=Date.now();v24GpsStop();save();draw()}return}
+    if(b.dataset.v27mode){v.mode=b.dataset.v27mode;save();draw();return}
+    if(b.id==='v24start'){v.activeMode=v.mode==='bike'?'bike':'walk';v.activeWalkStart=Date.now();v.walkPausedTotal=0;v.activeWalkKm=0;v.activeWalkSpeed=0;v.activeWalkPoints=[];delete v.walkPausedAt;delete v.walkResumed;save();activeTab='walk';draw();v24GpsStart();return}
+    if(b.id==='v24pause'){if(v.walkPausedAt){v.walkPausedTotal=(v.walkPausedTotal||0)+Date.now()-v.walkPausedAt;delete v.walkPausedAt;v.walkResumed=true;save();draw();v24GpsStart()}else{v.walkPausedAt=Date.now();v24GpsStop();save();draw()}return}
     if(b.id==='v24finish'){if(!v.walkPausedAt)v.walkPausedAt=Date.now();v24GpsStop();save();draw();openWalkSheet('finish');return}
     if(b.id==='v24newwalk'){openWalkSheet('new');return}
     if(b.dataset.v24edit!==undefined){openWalkSheet('edit',+b.dataset.v24edit);return}
     if(b.id==='v24cancel'){document.getElementById('v24sheet').hidden=true;return}
-    if(b.id==='v24delete'){if(walkSheet&&confirm('Excluir esta caminhada?')){walks().splice(walkSheet.idx,1);save();draw()}return}
+    if(b.id==='v24delete'){if(walkSheet&&confirm('Excluir esta atividade?')){walks().splice(walkSheet.idx,1);save();draw()}return}
     if(b.id==='v24save'&&walkSheet){
       const minutes=Number(document.getElementById('v24min').value.replace(',','.')),km=Number(document.getElementById('v24km').value.replace(',','.')||0),err=document.getElementById('v24err');
       if(!(minutes>=1)){err.textContent='Informe a duração em minutos.';err.hidden=false;return}
       if(!(km>=0)){err.textContent='Informe uma distância válida.';err.hidden=false;return}
-      const rec={date:document.getElementById('v24date').value||today(),minutes:Math.round(minutes),km:walkSheet.mode==='finish'?(Number(v.activeWalkKm)||km):km,note:document.getElementById('v24note').value.trim(),route:walkSheet.mode==='finish'?(v.activeWalkPoints||[]):[]};
-      if(walkSheet.mode==='edit')Object.assign(walks()[walkSheet.idx],rec);else walks().push(rec);
+      const rec={date:document.getElementById('v24date').value||today(),minutes:Math.round(minutes),km,mode:document.getElementById('v27sheetmode').value,note:document.getElementById('v24note').value.trim(),route:walkSheet.mode==='finish'?(v.activeWalkPoints||[]):[]};
+      if(walkSheet.mode==='edit'){delete rec.route;Object.assign(walks()[walkSheet.idx],rec)}else walks().push(rec);
       if(walkSheet.mode==='finish'){delete v.activeWalkStart;delete v.walkPausedAt;delete v.walkPausedTotal;delete v.activeWalkPoints;delete v.activeWalkKm;delete v.activeWalkSpeed}
       walkSheet=null;save();draw();return;
     }
@@ -359,7 +369,7 @@ $('reset').innerHTML=R();fill();draw();
   let activeTab='home';
   function render(){
     const nav=document.getElementById('nav');
-    const list=document.getElementById('list');if(!list)return;const pf=document.querySelector('.pf');
+    const list=document.getElementById('list');if(!list)return;const resetBtn=document.getElementById('reset');const pf=document.querySelector('.pf');
     let panel=document.getElementById('v2top');if(!panel){panel=document.createElement('div');panel.id='v2top';list.before(panel)}
     panel.innerHTML=`<div class="v22tabbar" role="tablist" aria-label="Navegação principal">
       <button data-v22tab="home" class="${activeTab==='home'?'active':''}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><small>Início</small></button>
@@ -367,7 +377,7 @@ $('reset').innerHTML=R();fill();draw();
       <button data-v22tab="evolution" class="${activeTab==='evolution'?'active':''}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg><small>Evolução</small></button>
       <button data-v22tab="walk" class="${activeTab==='walk'?'active':''}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4.5" r="1.8"/><path d="M9 21l2-6-2-3 3-3 3 3 2 2M11 15l3 2v4M12 9l-3 2-1 3"/></svg><small>Caminhadas</small>${v2().activeWalkStart?'<i class="v24dot"></i>':''}</button>
     </div>
-    <div id="v22home" class="v22tabpage" ${activeTab==='home'?'':'hidden'}>${dashboard()}${routinePanel()}</div>
+    <div id="v22home" class="v22tabpage" ${activeTab==='home'?'':'hidden'}>${backupNotice()}${dashboard()}${routinePanel()}</div>
     <div id="v22train" class="v22tabpage" ${activeTab==='train'?'':'hidden'}></div>
     <div id="v22evolution" class="v22tabpage" ${activeTab==='evolution'?'':'hidden'}>${calendarPanel()}${bodyRecordsPanel()}${evolutionPanel()}${historyPanel()}</div>
     <div id="v22walk" class="v22tabpage" ${activeTab==='walk'?'':'hidden'}>${walkingPanel()}</div>`;
@@ -376,13 +386,25 @@ $('reset').innerHTML=R();fill();draw();
     if(nav)train.appendChild(nav);
     const hint=document.getElementById('v2navhint');if(hint)train.appendChild(hint);
     train.appendChild(list);
-    const reset=document.getElementById('reset');if(reset)train.appendChild(reset);
+    if(resetBtn)train.appendChild(resetBtn);
     exerciseTools();
+    if(timerKey){const [w,d,i]=timerKey.split(':');if(w===who&&d===day){const n=document.getElementById('v2timer-'+i);if(n){timerNode=n;paintTimer()}}}
     if(walkClockInterval)clearInterval(walkClockInterval);
     if(v2().activeWalkStart){if(!v2().walkPausedAt)v24GpsStart();walkClockInterval=setInterval(()=>{const el=document.getElementById('v22walkclock');if(el&&!v2().walkPausedAt)el.textContent=v24Fmt(v24Elapsed());const ring=document.getElementById('v24walkprogress');if(ring){const pct=(v24Elapsed()%3600)/3600;ring.style.strokeDashoffset=String(440*(1-pct))}},1000)}
   }
 
-  draw=function(){baseDraw();render()};
+  const doneMap=()=>{if(!S.done){S.done={};for(const x of (S.v2?.sessions||[]))S.done[x.day]={date:x.date,ts:x.finishedAt}}return S.done};
+  const queue=()=>{const m=doneMap();return Object.keys(D).sort((a,b)=>(m[a]?.ts||0)-(m[b]?.ts||0))};
+  const count=k=>D[k].x.filter((x,i)=>S[k]?.[i]).length;
+  const mark=(k,date,ts,full)=>{const m=doneMap(),p=m[k];m[k]={date,ts,full,prev:p?{date:p.date,ts:p.ts}:null}};
+  function syncDone(){const m=doneMap(),t=today(),all=D[day].x.length>0&&count(day)===D[day].x.length;if(all&&m[day]?.date!==t){mark(day,t,Date.now(),true);save()}else if(!all&&m[day]?.date===t&&m[day].full){if(m[day].prev)m[day]=m[day].prev;else delete m[day];save()}}
+  function newDay(){const t=today();if(S.marksDate===t)return;if(S.marksDate){for(const k of Object.keys(D)){if(count(k)>0&&count(k)>=D[k].x.length/2&&doneMap()[k]?.date!==S.marksDate)mark(k,S.marksDate,new Date(S.marksDate+'T12:00:00').getTime(),false);delete S[k]}if(S.v2)delete S.v2.activeSession;day=queue()[0];open=-1}S.marksDate=t;save()}
+  function arrange(){const nav=document.getElementById('nav'),list=document.getElementById('list'),q=queue(),m=doneMap(),t=today();
+    const next=q.find(k=>m[k]?.date!==t);
+    q.forEach(k=>{const b=nav.querySelector(`[data-d="${k}"]`);if(!b)return;const d=m[k]?.date;const tag=document.createElement('small');tag.className='v26tag';tag.textContent=d===t?'✓ feito hoje':k===next?'Próximo':d?'feito '+d.slice(8,10)+'/'+d.slice(5,7):'na fila';b.appendChild(tag);nav.appendChild(b)});
+    [...list.querySelectorAll('.it.ok')].forEach(el=>list.appendChild(el))}
+  draw=function(){newDay();syncDone();baseDraw();render();arrange()};
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.marksDate!==today()){open=-1;draw()}});
   document.addEventListener('input',e=>{
     const el=e.target;if(!el.matches('[data-v2]'))return;
     const a=exData(day,+el.dataset.i);a[el.dataset.v2]=el.value;save();
@@ -413,6 +435,7 @@ $('reset').innerHTML=R();fill();draw();
     if(b.dataset.o!==undefined){const idx=Number(b.dataset.o);open=open===idx?-1:idx;draw();return;}
     if(b.dataset.c!==undefined){const idx=Number(b.dataset.c);S[day]=S[day]||{};S[day][idx]=!S[day][idx];
       const reset=document.getElementById('reset');if(reset){reset.classList.remove('arm');reset.innerHTML=R()}
+      const xc=D[day].x[idx];if(S[day][idx]&&xc.p){const a=exData(day,idx);if(String(a.load).trim())record(idx)}
       save();draw();return;
     }
     if(b.dataset.w){
@@ -424,8 +447,8 @@ $('reset').innerHTML=R();fill();draw();
       if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Toque de novo para zerar';return;}
       S[day]={};b.classList.remove('arm');b.innerHTML=R();save();draw();return;
     }
-    if(b.dataset.v2pause!==undefined){pauseTimer();return;}
-    if(b.dataset.v2reset!==undefined){const idx=Number(b.dataset.v2reset),a=exData(day,idx),node=document.getElementById(`v2timer-${idx}`);resetTimer(Math.max(0,Number(a.rest)||60),node);return;}
+    if(b.dataset.v2pause!==undefined){if(timerKey===`${who}:${day}:${b.dataset.v2pause}`)pauseTimer();return;}
+    if(b.dataset.v2reset!==undefined){const idx=Number(b.dataset.v2reset),a=exData(day,idx),node=document.getElementById(`v2timer-${idx}`);timerKey=null;resetTimer(Math.max(0,Number(a.rest)||60),node);return;}
     if(b.dataset.v23resume){day=b.dataset.v23resume;open=-1;activeTab='train';draw();return;}
     if(b.hasAttribute('data-v23recover')){const raw=localStorage.getItem(`meutreino_recovery_${who}`);if(!raw){alert('Ainda não existe uma cópia local anterior para este perfil.');return;}if(!confirm('Recuperar a última cópia local? Os dados atuais deste perfil serão substituídos.'))return;try{localStorage.setItem(KEY[who],raw);load();fill();draw();status('Cópia local recuperada.');}catch(err){alert('Não foi possível recuperar a cópia local.');}return;}
     if(b.id==='v22startwalk'){v2().activeWalkStart=Date.now();save();activeTab='walk';draw();return;}
@@ -438,8 +461,8 @@ $('reset').innerHTML=R();fill();draw();
     if(b.id==='v2deleteday'){if(confirm(`Excluir ${D[day].t}? Os registros históricos serão mantidos.`)){delete D[day];delete S.customDays[day];day='A';save();draw()}return}
     if(b.id==='v2addexercise'){const name=document.getElementById('v2exercise').value;if(!name)return;const src=Object.values(ALL[who]).flatMap(d=>d.x).find(x=>x.n===name);if(src){D[day].x.push(JSON.parse(JSON.stringify(src)));S.customDays[day]=D[day];save();draw()}return}
     if(b.dataset.v2remove!==undefined){const i=+b.dataset.v2remove;if(confirm(`Remover ${D[day].x[i].n} deste dia?`)){D[day].x.splice(i,1);S.customDays[day]=D[day];save();draw()}return}
-    if(b.dataset.v2timer!==undefined){const i=+b.dataset.v2timer,a=exData(day,i),node=document.getElementById(`v2timer-${i}`);startTimer(Math.max(0,Number(a.rest)||0),node);return}
-    if(b.dataset.v2record!==undefined){const i=+b.dataset.v2record,x=D[day].x[i],a=exData(day,i);v2().history.push({date:today(),day,exercise:x.n,sets:a.sets,reps:a.reps,load:a.load,rest:a.rest,note:a.note});save();draw();return}
+    if(b.dataset.v2timer!==undefined){const i=+b.dataset.v2timer,a=exData(day,i),node=document.getElementById(`v2timer-${i}`);timerKey=`${who}:${day}:${i}`;startTimer(Math.max(0,Number(a.rest)||0),node);return}
+    if(b.dataset.v2record!==undefined){const i=+b.dataset.v2record,x=D[day].x[i],a=exData(day,i);record(i);save();draw();const nb=document.querySelector(`[data-v2record="${i}"]`);if(nb){nb.textContent='✓ Salvo!';setTimeout(()=>{nb.textContent='✓ Registrado hoje · atualizar'},1800)}return}
     if(b.id==='v22savewalk'){
       const date=document.getElementById('v22walkdate').value||today(),minutes=Number(document.getElementById('v22walkminutes').value),km=Number(document.getElementById('v22walkkm').value||0),note=document.getElementById('v22walknote').value.trim();
       if(!minutes||minutes<1){alert('Informe a duração da caminhada em minutos.');return;}
@@ -454,8 +477,9 @@ $('reset').innerHTML=R();fill();draw();
     }
     if(b.id==='v2backup'){
       const data={app:'Meu Treino',version:2.4,createdAt:new Date().toISOString(),profiles:{treino:localStorage.getItem('treino')||'{}',treinoEla:localStorage.getItem('treinoEla')||'{}'},selected:who};
-      const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`meu-treino-backup-${today()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status('Backup exportado. Guarde o arquivo em outro local.');return;
+      const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`meu-treino-backup-${today()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);try{localStorage.meutreino_lastBackup=Date.now()}catch(e){}draw();status('Backup exportado. Guarde o arquivo em outro local.');return;
     }
+    if(b.hasAttribute('data-v27backup')){document.getElementById('v2backup').click();return}
     if(b.id==='v2restore'){document.getElementById('v2file').click();return}
   });
   document.addEventListener('change',e=>{
@@ -501,6 +525,14 @@ $('reset').innerHTML=R();fill();draw();
 </html>
 
 <style>
+/* V2.6 — descanso alinhado e fila de treinos */
+.v2restcard{margin-top:12px;padding:12px;background:var(--c2);border-radius:14px}
+.v2resttop{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;letter-spacing:.1em;color:var(--mut)}
+.v2resttop label{display:flex;flex:none;align-items:center;gap:6px;letter-spacing:0}
+.v2resttop input{width:72px;margin:0;padding:7px;text-align:center;font-size:14px}
+.v2restactions{display:flex;gap:8px;justify-content:center}.v2restactions .primary{flex:1}
+.v26tag{font-size:10px;opacity:.85}
+.v27last{margin:6px 0 0;font-size:12px;color:var(--ac)}.v27notice b{font-size:13px}.v27notice p{margin:4px 0 10px}.v27modes button{flex:1;padding:12px}
 /* V2.5 — acompanhamento físico adicional, sem alterar as telas existentes */
 .v24bodypanel{display:grid;gap:12px}
 .v24bodychart,.v24bodyform,.v24bodyhistory{border-top:1px solid var(--line);padding-top:11px}
