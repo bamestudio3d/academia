@@ -348,7 +348,32 @@ $('reset').innerHTML=R();fill();draw();
   });
   document.addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b)return;
+    // Os controles do treino são movidos para dentro de #v2top durante a renderização.
+    // O listener antigo os ignora por estarem nesse painel; tratamos aqui toda a navegação
+    // A/B/C, abertura dos exercícios, marcações e troca de perfil.
     if(b.dataset.v22tab){activeTab=b.dataset.v22tab;draw();return;}
+    if(b.dataset.d){
+      if(!D[b.dataset.d])return;
+      day=b.dataset.d;open=-1;
+      const reset=document.getElementById('reset');if(reset){reset.classList.remove('arm');reset.innerHTML=R()}
+      save();activeTab='train';draw();return;
+    }
+    if(b.dataset.o!==undefined){const idx=Number(b.dataset.o);open=open===idx?-1:idx;draw();return;}
+    if(b.dataset.c!==undefined){const idx=Number(b.dataset.c);S[day]=S[day]||{};S[day][idx]=!S[day][idx];
+      const reset=document.getElementById('reset');if(reset){reset.classList.remove('arm');reset.innerHTML=R()}
+      save();draw();return;
+    }
+    if(b.dataset.w){
+      who=b.dataset.w;try{localStorage.quem=who}catch(err){}
+      load();fill();const reset=document.getElementById('reset');if(reset){reset.classList.remove('arm');reset.innerHTML=R()}
+      activeTab='home';draw();return;
+    }
+    if(b.id==='reset'){
+      if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Toque de novo para zerar';return;}
+      S[day]={};b.classList.remove('arm');b.innerHTML=R();save();draw();return;
+    }
+    if(b.dataset.v2pause!==undefined){pauseTimer();return;}
+    if(b.dataset.v2reset!==undefined){const idx=Number(b.dataset.v2reset),a=exData(day,idx),node=document.getElementById(`v2timer-${idx}`);resetTimer(Math.max(0,Number(a.rest)||60),node);return;}
     if(b.dataset.v23resume){day=b.dataset.v23resume;open=-1;activeTab='train';draw();return;}
     if(b.hasAttribute('data-v23recover')){const raw=localStorage.getItem(`meutreino_recovery_${who}`);if(!raw){alert('Ainda não existe uma cópia local anterior para este perfil.');return;}if(!confirm('Recuperar a última cópia local? Os dados atuais deste perfil serão substituídos.'))return;try{localStorage.setItem(KEY[who],raw);load();fill();draw();status('Cópia local recuperada.');}catch(err){alert('Não foi possível recuperar a cópia local.');}return;}
     if(b.id==='v22startwalk'){v2().activeWalkStart=Date.now();save();activeTab='walk';draw();return;}
