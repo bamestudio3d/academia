@@ -44,16 +44,16 @@ nav b{font-size:14px}nav button[aria-pressed=true]{background:var(--ac);border-c
 </style>
 <style>
 main{padding-bottom:120px!important}
-.v22tabbar{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:520px;z-index:40;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:rgba(12,13,14,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);box-sizing:border-box}
-.v22tabbar button{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px;border:0;border-radius:16px;background:none;color:var(--mut);font-size:11px;font-weight:600}
-.v22tabbar button.active{background:var(--c2);color:var(--ac)}
+.v22tabbar{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:520px;z-index:40;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--ac);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid #20d978;box-sizing:border-box}
+.v22tabbar button{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px;border:0;border-radius:16px;background:none;color:#07351f;font-size:11px;font-weight:700}
+.v22tabbar button.active{background:rgba(0,0,0,.13);color:#001b0d}
 .v24dot{position:absolute;top:6px;left:calc(50% + 8px);width:8px;height:8px;border-radius:50%;background:var(--ac);animation:v24p 1.2s infinite}
 @keyframes v24p{50%{opacity:.25}}
 .v2routine-selected{display:flex;flex-direction:column;gap:3px;margin:14px 0 12px;padding:12px;background:var(--c2);border-radius:14px}
 .v2routine-selected span{font-size:12px;color:var(--mut)}
 .v22walklive{text-align:center;padding:22px 12px 16px;background:linear-gradient(135deg,#0d2a1c,#0b0c0d 70%);border:1px solid var(--line);border-radius:22px;margin:12px 0}
 .v22walklabel{font-size:11px;letter-spacing:.12em;color:var(--ac);font-weight:700}
-.v22walkclock{font:700 56px 'Space Grotesk',system-ui,sans-serif;font-variant-numeric:tabular-nums;margin:8px 0 18px}
+.v22walkclock{font:700 34px 'Space Grotesk',system-ui,sans-serif;font-variant-numeric:tabular-nums;margin:0}.v24walkring{width:174px;height:174px;margin:14px auto 18px;position:relative;display:grid;place-items:center}.v24walkring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}.v24walkring circle{fill:none;stroke-width:7}.v24walkring .track{stroke:var(--c2)}.v24walkring .progress{stroke:var(--ac);stroke-linecap:round;stroke-dasharray:440;stroke-dashoffset:440;transition:stroke-dashoffset .4s}.v24walkcenter{position:relative;display:grid;gap:4px;text-align:center}.v24walkcenter small{font-size:10px;color:var(--mut)}.v24gps{font-size:11px;color:var(--mut);margin:8px 0 0}.v24gps strong{color:var(--ac)}
 .v24row{display:flex;gap:10px}
 .v24btn{flex:1;border:0;border-radius:30px;padding:16px;font-weight:700;font-size:16px;background:var(--c2);color:var(--fg)}
 .v24btn.pri{background:var(--ac);color:var(--on)}.v24btn.dng{color:#ff6b6b}.v24wide{width:100%}
@@ -238,15 +238,46 @@ $('reset').innerHTML=R();fill();draw();
   }
   let walkClockInterval=null;
   function v24Elapsed(){const v=v2(),st=v.activeWalkStart;if(!st)return 0;const end=v.walkPausedAt||Date.now();return Math.max(0,Math.floor((end-st-(v.walkPausedTotal||0))/1000))}
+  let walkGpsWatch=null,walkGpsLastAt=0;
+  function v24Distance(a,b){const R=6371000,rad=x=>x*Math.PI/180,dLat=rad(b.lat-a.lat),dLon=rad(b.lon-a.lon),x=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+  function v24GpsStart(){
+    if(!navigator.geolocation){const el=document.getElementById('v24gpsstatus');if(el)el.textContent='GPS não disponível neste aparelho/navegador.';return}
+    if(walkGpsWatch!==null)return;
+    const status=document.getElementById('v24gpsstatus');if(status)status.textContent='Buscando sinal do GPS…';
+    walkGpsWatch=navigator.geolocation.watchPosition(pos=>{
+      const v=v2(),c={lat:pos.coords.latitude,lon:pos.coords.longitude,at:pos.timestamp||Date.now(),accuracy:Math.round(pos.coords.accuracy||0)};
+      if(!v.activeWalkStart||v.walkPausedAt)return;
+      const pts=v.activeWalkPoints||(v.activeWalkPoints=[]),last=pts[pts.length-1];
+      if(!last||v24Distance(last,c)>=5){if(last)v.activeWalkKm=(Number(v.activeWalkKm)||0)+v24Distance(last,c)/1000;pts.push(c);if(pts.length>5000)pts.shift();}
+      const elapsed=Math.max(1,v24Elapsed()/3600);v.activeWalkSpeed=(Number(v.activeWalkKm)||0)/elapsed;save();
+      const km=document.getElementById('v24walkkm'),sp=document.getElementById('v24walkspeed'),count=document.getElementById('v24gpscount');if(km)km.textContent=(v.activeWalkKm||0).toFixed(2);if(sp)sp.textContent=(v.activeWalkSpeed||0).toFixed(1);if(count)count.textContent=pts.length;
+      if(status)status.innerHTML=`<strong>GPS ativo</strong> · precisão aproximada de ${c.accuracy} m`;
+    },err=>{if(status)status.textContent=err.code===1?'Permissão de localização negada. Ative o GPS nas configurações do navegador.':'Sinal GPS indisponível. Verifique a localização do aparelho.'},{enableHighAccuracy:true,maximumAge:1000,timeout:15000});
+  }
+  function v24GpsStop(){if(walkGpsWatch!==null&&navigator.geolocation){navigator.geolocation.clearWatch(walkGpsWatch);walkGpsWatch=null}}
   function v24Fmt(t){const p=n=>String(n).padStart(2,'0');return `${p(Math.floor(t/3600))}:${p(Math.floor((t%3600)/60))}:${p(t%60)}`}
   function v24Date(d){d=String(d||'');return d.length>=10?d.slice(8,10)+'/'+d.slice(5,7):d}
   function walkingPanel(){
     const data=walks(),total=data.reduce((a,w)=>a+Number(w.minutes||0),0),km=data.reduce((a,w)=>a+Number(w.km||0),0);
-    const v=v2(),active=!!v.activeWalkStart,paused=active&&!!v.walkPausedAt;
-    const label=!active?'PRONTO PARA CAMINHAR':paused?'PAUSADA':'CAMINHADA EM ANDAMENTO';
-    const controls=active?`<div class="v24row"><button class="v24btn" id="v24pause">${paused?'▶ Retomar':'❚❚ Pausar'}</button><button class="v24btn pri" id="v24finish">■ Finalizar</button></div>`:`<button class="v24btn pri v24wide" id="v24start">▶ Iniciar caminhada</button>`;
-    const items=data.map((w,i)=>({w,i})).reverse().map(({w,i})=>`<button class="v24item" data-v24edit="${i}"><span><b>${v24Date(w.date)}</b>${w.note?' · '+safe(w.note):''}</span><span>${safe(w.minutes)} min${Number(w.km)>0?' · '+Number(w.km).toFixed(1)+' km':''}</span><em>✎</em></button>`).join('');
-    return `<section class="v22panel v22walkscreen"><div class="v22title"><strong>Caminhadas</strong><span class="v22muted">${data.length} registradas</span></div><div class="v22metrics"><div class="v22metric"><b>${data.length}</b><span>caminhadas</span></div><div class="v22metric"><b>${total}</b><span>minutos</span></div><div class="v22metric"><b>${km.toFixed(1)}</b><span>quilômetros</span></div></div><div class="v22walklive"><div class="v22walklabel">${label}</div><div class="v22walkclock" id="v22walkclock">${v24Fmt(v24Elapsed())}</div>${controls}</div><button class="v24link" id="v24newwalk">＋ Registrar caminhada manualmente</button><div class="v22walkrecent" style="margin-top:14px"><b>Histórico</b>${items||'<div class="v22empty">Suas caminhadas registradas aparecerão aqui.</div>'}</div></section>
+    const v=v2(),active=!!v.activeWalkStart,paused=active&&!!v.walkPausedAt,pts=v.activeWalkPoints||[];
+    const label=!active?'PRONTO PARA CAMINHAR':paused?'CAMINHADA PAUSADA':'GPS · CAMINHADA EM ANDAMENTO';
+    const controls=active?`<div class="walk-actions"><button class="walk-btn secondary" id="v24pause">${paused?'▶ Retomar':'Ⅱ Pausar'}</button><button class="walk-btn primary" id="v24finish">■ Finalizar</button></div>`:`<button class="walk-btn primary start" id="v24start"><span>▶</span> Iniciar caminhada</button>`;
+    const items=data.map((w,i)=>({w,i})).reverse().map(({w,i})=>`<button class="walk-history-item" data-v24edit="${i}"><span class="walk-history-icon">↗</span><span class="walk-history-main"><b>${v24Date(w.date)}</b><small>${w.note?safe(w.note):'Caminhada registrada'}</small></span><span class="walk-history-values"><b>${Number(w.km||0).toFixed(2)} km</b><small>${safe(w.minutes)} min</small></span><em>›</em></button>`).join('');
+    let route='';
+    if(pts.length>1){const lats=pts.map(x=>x.lat),lons=pts.map(x=>x.lon),minLat=Math.min(...lats),maxLat=Math.max(...lats),minLon=Math.min(...lons),maxLon=Math.max(...lons),dx=maxLon-minLon||0.00001,dy=maxLat-minLat||0.00001;route=pts.map(x=>`${12+(x.lon-minLon)/dx*276},${108-(x.lat-minLat)/dy*92}`).join(' ')}
+    const routeSvg=route?`<polyline points="${route}" fill="none" stroke="#2dff8f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${route.split(' ').at(0).split(',')[0]}" cy="${route.split(' ').at(0).split(',')[1]}" r="5" fill="#fff"/><circle cx="${route.split(' ').at(-1).split(',')[0]}" cy="${route.split(' ').at(-1).split(',')[1]}" r="7" fill="#2dff8f" stroke="#07150d" stroke-width="3"/>`:'<path d="M20 95 Q70 20 125 78 T280 40" fill="none" stroke="#34433b" stroke-width="3" stroke-dasharray="5 7"/><circle cx="280" cy="40" r="6" fill="#52645a"/>';
+    return `<section class="walk-screen">
+      <div class="walk-head"><div><span class="walk-eyebrow">MOVIMENTO & BEM-ESTAR</span><h2>Caminhadas</h2><p>Seu ritmo, seu caminho.</p></div><div class="walk-head-icon">♧</div></div>
+      <div class="walk-stats"><div><b>${data.length}</b><small>Atividades</small></div><div><b>${total}</b><small>Minutos totais</small></div><div><b>${km.toFixed(1)}</b><small>Km registrados</small></div></div>
+      <section class="walk-live"><div class="walk-live-top"><span class="walk-live-label"><i class="${active&&!paused?'pulse':''}"></i>${label}</span><span class="walk-gps-chip">⌖ ${active?'GPS':'GPS pronto'}</span></div>
+        <div class="walk-timer-wrap"><div class="v24walkring"><svg viewBox="0 0 160 160" aria-hidden="true"><circle class="track" cx="80" cy="80" r="70"/><circle class="progress" id="v24walkprogress" cx="80" cy="80" r="70"/></svg><div class="v24walkcenter"><div class="v22walkclock" id="v22walkclock">${v24Fmt(v24Elapsed())}</div><small>TEMPO DECORRIDO</small></div></div></div>
+        <div class="walk-live-metrics"><div><b id="v24walkkm">${Number(v.activeWalkKm||0).toFixed(2)}</b><small>KM</small><span>Distância</span></div><div><b id="v24walkspeed">${Number(v.activeWalkSpeed||0).toFixed(1)}</b><small>KM/H</small><span>Velocidade média</span></div><div><b id="v24gpscount">${pts.length}</b><small>PTS</small><span>Pontos GPS</span></div></div>
+        <div class="walk-route"><div class="walk-route-head"><b>Traçado do percurso</b><span>⌖ ${pts.length?'Registrando':'Aguardando GPS'}</span></div><svg viewBox="0 0 300 120" preserveAspectRatio="none" aria-label="Prévia do percurso GPS"><defs><pattern id="walkgrid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#27342d" stroke-width="1"/></pattern></defs><rect width="300" height="120" fill="url(#walkgrid)"/>${routeSvg}</svg></div>
+        <p class="v24gps" id="v24gpsstatus">${active?'GPS aguardando localização…':'O GPS será ativado ao iniciar'}</p>${controls}
+      </section>
+      <button class="walk-manual" id="v24newwalk">＋ Registrar caminhada manualmente</button>
+      <section class="walk-history"><div class="walk-history-heading"><div><span class="walk-eyebrow">SEU PROGRESSO</span><h3>Histórico recente</h3></div><span>${data.length} registros</span></div>${items||'<div class="v22empty">Suas caminhadas aparecerão aqui depois do primeiro registro.</div>'}</section>
+    </section>
     <div class="v24sheet" id="v24sheet" hidden><div class="v24box"><h3 id="v24title">Caminhada</h3><label>Data<input type="date" id="v24date"></label><label>Duração (minutos)<input id="v24min" inputmode="numeric"></label><label>Distância (km, opcional)<input id="v24km" inputmode="decimal" placeholder="Ex.: 2,5"></label><label>Observação<input id="v24note"></label><p class="v24err" id="v24err" hidden></p><div class="v24row"><button class="v24btn" id="v24cancel">Cancelar</button><button class="v24btn pri" id="v24save">Salvar</button></div><button class="v24btn dng v24wide" id="v24delete" hidden>Excluir caminhada</button></div></div>`;
   }
   let walkSheet=null;
@@ -266,9 +297,9 @@ $('reset').innerHTML=R();fill();draw();
   }
   document.addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b)return;const v=v2();
-    if(b.id==='v24start'){v.activeWalkStart=Date.now();v.walkPausedTotal=0;delete v.walkPausedAt;save();activeTab='walk';draw();return}
-    if(b.id==='v24pause'){if(v.walkPausedAt){v.walkPausedTotal=(v.walkPausedTotal||0)+Date.now()-v.walkPausedAt;delete v.walkPausedAt}else v.walkPausedAt=Date.now();save();draw();return}
-    if(b.id==='v24finish'){if(!v.walkPausedAt)v.walkPausedAt=Date.now();save();draw();openWalkSheet('finish');return}
+    if(b.id==='v24start'){v.activeWalkStart=Date.now();v.walkPausedTotal=0;v.activeWalkKm=0;v.activeWalkSpeed=0;v.activeWalkPoints=[];delete v.walkPausedAt;save();activeTab='walk';draw();v24GpsStart();return}
+    if(b.id==='v24pause'){if(v.walkPausedAt){v.walkPausedTotal=(v.walkPausedTotal||0)+Date.now()-v.walkPausedAt;delete v.walkPausedAt;save();draw();v24GpsStart()}else{v.walkPausedAt=Date.now();v24GpsStop();save();draw()}return}
+    if(b.id==='v24finish'){if(!v.walkPausedAt)v.walkPausedAt=Date.now();v24GpsStop();save();draw();openWalkSheet('finish');return}
     if(b.id==='v24newwalk'){openWalkSheet('new');return}
     if(b.dataset.v24edit!==undefined){openWalkSheet('edit',+b.dataset.v24edit);return}
     if(b.id==='v24cancel'){document.getElementById('v24sheet').hidden=true;return}
@@ -277,9 +308,9 @@ $('reset').innerHTML=R();fill();draw();
       const minutes=Number(document.getElementById('v24min').value.replace(',','.')),km=Number(document.getElementById('v24km').value.replace(',','.')||0),err=document.getElementById('v24err');
       if(!(minutes>=1)){err.textContent='Informe a duração em minutos.';err.hidden=false;return}
       if(!(km>=0)){err.textContent='Informe uma distância válida.';err.hidden=false;return}
-      const rec={date:document.getElementById('v24date').value||today(),minutes:Math.round(minutes),km,note:document.getElementById('v24note').value.trim()};
+      const rec={date:document.getElementById('v24date').value||today(),minutes:Math.round(minutes),km:walkSheet.mode==='finish'?(Number(v.activeWalkKm)||km):km,note:document.getElementById('v24note').value.trim(),route:walkSheet.mode==='finish'?(v.activeWalkPoints||[]):[]};
       if(walkSheet.mode==='edit')Object.assign(walks()[walkSheet.idx],rec);else walks().push(rec);
-      if(walkSheet.mode==='finish'){delete v.activeWalkStart;delete v.walkPausedAt;delete v.walkPausedTotal}
+      if(walkSheet.mode==='finish'){delete v.activeWalkStart;delete v.walkPausedAt;delete v.walkPausedTotal;delete v.activeWalkPoints;delete v.activeWalkKm;delete v.activeWalkSpeed}
       walkSheet=null;save();draw();return;
     }
   });
@@ -307,7 +338,7 @@ $('reset').innerHTML=R();fill();draw();
     const reset=document.getElementById('reset');if(reset)train.appendChild(reset);
     exerciseTools();
     if(walkClockInterval)clearInterval(walkClockInterval);
-    if(v2().activeWalkStart){walkClockInterval=setInterval(()=>{const el=document.getElementById('v22walkclock');if(el&&!v2().walkPausedAt)el.textContent=v24Fmt(v24Elapsed())},1000)}
+    if(v2().activeWalkStart){if(!v2().walkPausedAt)v24GpsStart();walkClockInterval=setInterval(()=>{const el=document.getElementById('v22walkclock');if(el&&!v2().walkPausedAt)el.textContent=v24Fmt(v24Elapsed());const ring=document.getElementById('v24walkprogress');if(ring){const pct=(v24Elapsed()%3600)/3600;ring.style.strokeDashoffset=String(440*(1-pct))}},1000)}
   }
 
   draw=function(){baseDraw();render()};
@@ -367,5 +398,27 @@ $('reset').innerHTML=R();fill();draw();
 /* V2.4 — segurança, calendário e resumo de sessão */
 .v23calendar{display:grid;gap:7px}.v23weekdays,.v23days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center}.v23weekdays span{font-size:10px;color:var(--mut);font-weight:700;padding:4px}.v23day{aspect-ratio:1;display:grid;place-items:center;border-radius:10px;background:var(--c2);font-size:11px;color:var(--fg);position:relative}.v23day.blank{background:transparent}.v23day.trained{box-shadow:inset 0 0 0 2px #2dff8f}.v23day.walked:after{content:'';position:absolute;bottom:3px;width:5px;height:5px;border-radius:50%;background:#58a6ff}.v23legend{display:flex;gap:14px;margin-top:10px;color:var(--mut);font-size:10px}.v23legend span{display:flex;align-items:center;gap:5px}.v23legend i{width:8px;height:8px;border-radius:50%;display:inline-block;background:#2dff8f}.v23legend i.walked{background:#58a6ff}.v23summary,.v23active{display:flex;flex-direction:column;gap:4px;margin-top:10px;padding:10px 11px;border-radius:12px;background:var(--c2)}.v23summary b,.v23active b{font-size:12px}.v23summary span,.v23active span{font-size:11px;color:var(--mut)}.v23active{border:1px solid rgba(45,255,143,.3)}.v23active button{margin-top:5px}
 </style>
+
+<style>
+/* V2.5 — redesign moderno da experiência de caminhada */
+.walk-screen{padding:5px 0 24px;color:var(--fg)}
+.walk-head{display:flex;align-items:center;justify-content:space-between;padding:10px 2px 18px}
+.walk-eyebrow{font-size:9px;letter-spacing:.16em;font-weight:800;color:var(--ac)}
+.walk-head h2{font:700 27px 'Space Grotesk',sans-serif;margin:5px 0 2px}.walk-head p{margin:0;color:var(--mut);font-size:12px}
+.walk-head-icon{width:44px;height:44px;border-radius:15px;background:#0d2a1c;color:var(--ac);display:grid;place-items:center;font-size:25px;border:1px solid #17452f}
+.walk-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.walk-stats>div{padding:12px 9px;border-radius:15px;background:linear-gradient(145deg,#171b19,#101211);border:1px solid #252b27;min-width:0}
+.walk-stats b{display:block;font:700 21px 'Space Grotesk',sans-serif;color:var(--fg)}.walk-stats small{display:block;margin-top:3px;font-size:9px;color:var(--mut)}
+.walk-live{padding:15px 13px 14px;border-radius:22px;background:radial-gradient(ellipse at 50% 20%,#123824 0%,#0c1711 43%,#0c0e0d 100%);border:1px solid #244231;box-shadow:0 12px 32px #0007}
+.walk-live-top{display:flex;justify-content:space-between;align-items:center;gap:8px}.walk-live-label{font-size:9px;letter-spacing:.09em;font-weight:800;color:#d5e4db;display:flex;align-items:center;gap:7px}.walk-live-label i{width:7px;height:7px;border-radius:50%;background:#6c7a70}.walk-live-label i.pulse{background:var(--ac);box-shadow:0 0 0 4px #2dff8f22;animation:v24p 1.2s infinite}.walk-gps-chip{font-size:9px;color:var(--ac);background:#143322;border:1px solid #225438;padding:6px 9px;border-radius:30px}
+.walk-timer-wrap{padding:4px 0 0}.v24walkring{width:190px;height:190px;margin:5px auto 14px}.v24walkring circle{stroke-width:6}.v24walkring .track{stroke:#25332b}.v24walkring .progress{stroke:var(--ac);filter:drop-shadow(0 0 5px #2dff8f66)}.v24walkcenter{gap:5px}.v22walkclock{font-size:37px;letter-spacing:-1px;color:#fff;margin:0}.v24walkcenter small{font-size:9px;letter-spacing:.13em;color:#9aa99f}
+.walk-live-metrics{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #26342b;border-bottom:1px solid #26342b;padding:13px 0;margin:0 0 13px}.walk-live-metrics>div{text-align:center;min-width:0;border-right:1px solid #26342b}.walk-live-metrics>div:last-child{border:0}.walk-live-metrics b{font:700 20px 'Space Grotesk',sans-serif;color:#fff}.walk-live-metrics small{font-size:8px;color:var(--ac);margin-left:3px;font-weight:700}.walk-live-metrics span{display:block;font-size:9px;color:#9aa99f;margin-top:3px}
+.walk-route{border-radius:15px;overflow:hidden;background:#101b15;border:1px solid #293b30;padding:10px 10px 5px}.walk-route-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}.walk-route-head b{font-size:11px}.walk-route-head span{font-size:9px;color:var(--ac)}.walk-route svg{display:block;width:100%;height:100px;border-radius:8px}
+.v24gps{text-align:center;min-height:15px;margin:9px 0 10px;font-size:9px;color:#9aa99f}.v24gps strong{color:var(--ac)}
+.walk-actions{display:flex;gap:8px}.walk-btn{border:0;border-radius:13px;padding:14px 10px;font-size:13px;font-weight:800;flex:1}.walk-btn.primary{background:var(--ac);color:#062015;box-shadow:0 5px 18px #2dff8f22}.walk-btn.secondary{background:#202923;color:#e7eee9;border:1px solid #34443a}.walk-btn.start{width:100%;display:flex;justify-content:center;align-items:center;gap:10px;padding:16px;font-size:14px}.walk-manual{display:block;width:100%;margin:12px 0 20px;padding:13px;border:1px dashed #35423a;border-radius:13px;background:#101311;color:#b5c0b8;font-size:11px;font-weight:700}
+.walk-history{padding:0 2px}.walk-history-heading{display:flex;align-items:end;justify-content:space-between;margin-bottom:9px}.walk-history-heading h3{font:700 18px 'Space Grotesk',sans-serif;margin:3px 0 0}.walk-history-heading>span{font-size:10px;color:var(--mut)}.walk-history-item{display:flex;align-items:center;gap:10px;width:100%;padding:12px 8px;border:1px solid #242a26;border-radius:13px;background:#101311;color:var(--fg);text-align:left;margin:7px 0}.walk-history-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:#173522;color:var(--ac);font-size:19px}.walk-history-main{flex:1;min-width:0}.walk-history-main b,.walk-history-values b{display:block;font-size:11px}.walk-history-main small,.walk-history-values small{display:block;font-size:9px;color:var(--mut);margin-top:3px}.walk-history-values{text-align:right}.walk-history-item em{font-style:normal;color:#77847b;font-size:20px}
+@media(max-width:370px){.v24walkring{width:170px;height:170px}.v22walkclock{font-size:33px}.walk-stats b{font-size:18px}}
+</style>
+
 </body>
 </html>
