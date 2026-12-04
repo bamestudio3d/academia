@@ -12,6 +12,15 @@
 .v22metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.v22metric{background:var(--c2);border-radius:12px;padding:10px;min-width:0}.v22metric b{display:block;font-size:20px;color:var(--ac)}.v22metric span{font-size:10px;color:var(--mut)}
 .v22chart{width:100%;height:auto;display:block;overflow:visible}.v22select,.v22input{width:100%;box-sizing:border-box;background:var(--c2);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:10px;font:600 13px Inter,sans-serif;min-width:0}.v22form{display:grid;grid-template-columns:1fr 1fr;gap:8px}.v22form label{font-size:11px;color:var(--mut);display:grid;gap:5px}.v22form .wide{grid-column:1/-1}.v22walkactions{display:flex;gap:8px;margin-top:10px}.v22walkactions button{flex:1}.v22walkitem{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:12px}.v22walkitem span:last-child{text-align:right;color:var(--mut);white-space:nowrap}.v22empty{font-size:12px;color:var(--mut);padding:10px 0}.v22tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px}.v22tabs button{border:1px solid var(--line);background:var(--c2);color:var(--fg);border-radius:10px;padding:8px 11px;font-weight:700;font-size:11px}.v22tabs button.active{background:var(--ac);color:#062015;border-color:var(--ac)}
 @media(max-width:420px){.v22metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.v22metric b{font-size:17px}.v22panel{padding:12px}}
+
+/* Descanso: cronômetro circular restaurado */
+.v2restdial{position:relative;width:112px;height:112px;margin:12px auto;display:grid;place-items:center}
+.v2restdial svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+.v2restdial circle{fill:none;stroke-width:5}
+.v2resttrack{stroke:var(--line)}
+.v2restprogress{stroke:var(--ac);stroke-linecap:round;stroke-dasharray:188.5;stroke-dashoffset:0;filter:drop-shadow(0 0 4px color-mix(in srgb,var(--ac) 55%,transparent));transition:stroke-dashoffset .2s linear}
+.v2restclock{position:relative;z-index:1;font:700 22px 'Space Grotesk',sans-serif;color:var(--ac);text-align:center;font-variant-numeric:tabular-nums}
+.v2restclock.is-done{color:var(--ac)}
 </style>
 </head>
 <body>
@@ -112,7 +121,7 @@ $('reset').innerHTML=R();fill();draw();
 <script>
 (()=>{
   const baseLoad=load, baseDraw=draw, baseSave=save;
-  let timerInterval=null, timerEnd=0, timerNode=null;
+  let timerInterval=null, timerEnd=0, timerNode=null, timerTotal=60;
   const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
   const safe=(v)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const v2=()=>S.v2||(S.v2={exercises:{},history:[]});
@@ -144,10 +153,10 @@ $('reset').innerHTML=R();fill();draw();
     }catch(e){status('Não foi possível salvar. Exporte um backup e verifique o espaço do navegador.');}
   };
   let timerRemaining=60,timerPaused=false;
-  function paintTimer(){if(!timerNode)return;const left=Math.max(0,timerRemaining);timerNode.textContent=`${String(Math.floor(left/60)).padStart(2,'0')}:${String(left%60).padStart(2,'0')}`;timerNode.classList.toggle('is-running',!!timerInterval);timerNode.classList.toggle('is-done',left===0)}
-  function startTimer(seconds,node){if(timerInterval)clearInterval(timerInterval);timerNode=node;timerRemaining=Math.max(0,Number(seconds)||0);timerPaused=false;timerEnd=Date.now()+timerRemaining*1000;const tick=()=>{timerRemaining=Math.max(0,Math.ceil((timerEnd-Date.now())/1000));paintTimer();if(timerRemaining<=0){clearInterval(timerInterval);timerInterval=null;timerPaused=false;try{if(navigator.vibrate)navigator.vibrate([180,100,180])}catch(e){}}};tick();if(timerRemaining>0)timerInterval=setInterval(tick,200)}
+  function paintTimer(){if(!timerNode)return;const left=Math.max(0,timerRemaining);timerNode.textContent=`${String(Math.floor(left/60)).padStart(2,'0')}:${String(left%60).padStart(2,'0')}`;const ring=timerNode.parentElement?.querySelector('.v2restprogress');if(ring){const circumference=188.5;ring.style.strokeDasharray=String(circumference);ring.style.strokeDashoffset=String(circumference*(1-(timerTotal?left/timerTotal:0)));}timerNode.classList.toggle('is-running',!!timerInterval);timerNode.classList.toggle('is-done',left===0)}
+  function startTimer(seconds,node){if(timerInterval)clearInterval(timerInterval);timerNode=node;timerRemaining=Math.max(0,Number(seconds)||0);timerTotal=Math.max(1,timerRemaining);timerPaused=false;timerEnd=Date.now()+timerRemaining*1000;const tick=()=>{timerRemaining=Math.max(0,Math.ceil((timerEnd-Date.now())/1000));paintTimer();if(timerRemaining<=0){clearInterval(timerInterval);timerInterval=null;timerPaused=false;try{if(navigator.vibrate)navigator.vibrate([180,100,180])}catch(e){}}};tick();if(timerRemaining>0)timerInterval=setInterval(tick,200)}
   function pauseTimer(){if(!timerInterval)return;timerRemaining=Math.max(0,Math.ceil((timerEnd-Date.now())/1000));clearInterval(timerInterval);timerInterval=null;timerPaused=true;paintTimer()}
-  function resetTimer(seconds,node){if(timerInterval)clearInterval(timerInterval);timerInterval=null;timerPaused=false;timerRemaining=Math.max(0,Number(seconds)||0);timerNode=node;paintTimer()}
+  function resetTimer(seconds,node){if(timerInterval)clearInterval(timerInterval);timerInterval=null;timerPaused=false;timerRemaining=Math.max(0,Number(seconds)||0);timerTotal=Math.max(1,timerRemaining);timerNode=node;paintTimer()}
   function dashboard(){
     const history=v2().history||[], month=history.filter(h=>h.date&&h.date.slice(0,7)===today().slice(0,7)).length;
     const weekStart=new Date();weekStart.setHours(0,0,0,0);weekStart.setDate(weekStart.getDate()-((weekStart.getDay()+6)%7));
@@ -190,7 +199,7 @@ $('reset').innerHTML=R();fill();draw();
       if(!bd||bd.querySelector('.v2exercise'))return;
       const a=exData(day,i);
       const panel=document.createElement('div');panel.className='v2exercise';
-      panel.innerHTML=`<strong>Registrar desempenho</strong><div class="v2row"><div class="v2field"><label>Séries</label><input type="number" min="1" max="20" data-v2="sets" data-i="${i}" value="${safe(a.sets)}"></div><div class="v2field"><label>Repetições</label><input type="number" min="1" max="100" data-v2="reps" data-i="${i}" value="${safe(a.reps)}"></div><div class="v2field"><label>Carga (kg)</label><input inputmode="decimal" data-v2="load" data-i="${i}" value="${safe(a.load)}" placeholder="0"></div></div><div class="v2restcard"><div class="v2resttop"><span>DESCANSO</span><label><input type="number" min="0" max="900" step="5" data-v2="rest" data-i="${i}" value="${safe(a.rest)}"> seg</label></div><div class="v2restclock" id="v2timer-${i}">${String(Math.floor((Number(a.rest)||60)/60)).padStart(2,'0')}:${String((Number(a.rest)||60)%60).padStart(2,'0')}</div><div class="v2restactions"><button class="v2btn primary" data-v2timer="${i}">▶ Iniciar</button><button class="v2btn" data-v2pause="${i}">Pausar</button><button class="v2btn v2resetbtn" data-v2reset="${i}" aria-label="Reiniciar cronômetro">↺</button></div></div><div class="v2row"><div class="v2field"><label>Observação (opcional)</label><input data-v2="note" data-i="${i}" value="${safe(a.note)}" placeholder="Anotação rápida"></div></div><div class="v2row"><button class="v2btn primary" data-v2record="${i}">Registrar resultado</button>${!['A','B','C'].includes(day)?`<button class="v2btn v2danger" data-v2remove="${i}">Remover exercício</button>`:''}</div>`;
+      panel.innerHTML=`<strong>Registrar desempenho</strong><div class="v2row"><div class="v2field"><label>Séries</label><input type="number" min="1" max="20" data-v2="sets" data-i="${i}" value="${safe(a.sets)}"></div><div class="v2field"><label>Repetições</label><input type="number" min="1" max="100" data-v2="reps" data-i="${i}" value="${safe(a.reps)}"></div><div class="v2field"><label>Carga (kg)</label><input inputmode="decimal" data-v2="load" data-i="${i}" value="${safe(a.load)}" placeholder="0"></div></div><div class="v2restcard"><div class="v2resttop"><span>DESCANSO</span><label><input type="number" min="0" max="900" step="5" data-v2="rest" data-i="${i}" value="${safe(a.rest)}"> seg</label></div><div class="v2restdial"><svg viewBox="0 0 72 72" aria-hidden="true"><circle class="v2resttrack" cx="36" cy="36" r="30"/><circle class="v2restprogress" cx="36" cy="36" r="30"/></svg><div class="v2restclock" id="v2timer-${i}">${String(Math.floor((Number(a.rest)||60)/60)).padStart(2,'0')}:${String((Number(a.rest)||60)%60).padStart(2,'0')}</div></div><div class="v2restactions"><button class="v2btn primary" data-v2timer="${i}">▶ Iniciar</button><button class="v2btn" data-v2pause="${i}">Pausar</button><button class="v2btn v2resetbtn" data-v2reset="${i}" aria-label="Reiniciar cronômetro">↺</button></div></div><div class="v2row"><div class="v2field"><label>Observação (opcional)</label><input data-v2="note" data-i="${i}" value="${safe(a.note)}" placeholder="Anotação rápida"></div></div><div class="v2row"><button class="v2btn primary" data-v2record="${i}">Registrar resultado</button>${!['A','B','C'].includes(day)?`<button class="v2btn v2danger" data-v2remove="${i}">Remover exercício</button>`:''}</div>`;
       bd.appendChild(panel);
     });
   }
