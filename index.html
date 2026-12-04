@@ -221,6 +221,38 @@ $('reset').innerHTML=R();fill();draw();
     const w=320,h=128,p=20,max=Math.max(1,...values),bw=Math.min(34,(w-2*p)/values.length*.55),slot=(w-2*p)/values.length;
     return `<svg class="v22chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="Frequência semanal">${values.map((v,i)=>{const bh=v/max*78,x=p+i*slot+(slot-bw)/2,y=88-bh;return `<rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="5" fill="#28f59a"/><text x="${x+bw/2}" y="${y-5}" fill="currentColor" font-size="9" text-anchor="middle">${v}</text><text x="${x+bw/2}" y="108" fill="currentColor" opacity=".65" font-size="9" text-anchor="middle">${safe(labels[i])}</text>`}).join('')}</svg>`;
   }
+
+  function bodyRecordsPanel(){
+    const records=(v2().bodyRecords||[]).slice().sort((a,b)=>a.date.localeCompare(b.date));
+    const latest=records[records.length-1];
+    const weightRecords=records.filter(r=>Number(r.weight)>0).slice(-8);
+    const labels=weightRecords.map(r=>r.date.slice(5));
+    const chart=weightRecords.length?svgLine(weightRecords.map(r=>Number(r.weight)),labels):'<div class="v22empty">Registre seu peso para acompanhar a evolução.</div>';
+    const history=records.slice().reverse().slice(0,8);
+    return `<section class="v2panel v24bodypanel">
+      <div class="v2head"><strong>Evolução física</strong><span class="v2muted">Registros pessoais</span></div>
+      <div class="v2grid">
+        <div class="v2stat"><b>${latest&&Number(latest.weight)>0?safe(latest.weight)+' kg':'—'}</b><span>Último peso registrado</span></div>
+        <div class="v2stat"><b>${records.length}</b><span>Registros realizados</span></div>
+      </div>
+      <div class="v24bodychart"><div class="v22title"><b style="font-size:12px">Histórico de peso</b><span class="v2muted">Últimos registros</span></div>${chart}</div>
+      <div class="v24bodyform">
+        <div class="v22title"><b style="font-size:12px">Adicionar registro</b></div>
+        <label>Data<input class="v2input" id="v24bodydate" type="date" value="${today()}"></label>
+        <div class="v2grid">
+          <label>Peso (kg)<input class="v2input" id="v24bodyweight" inputmode="decimal" placeholder="Ex.: 72,5"></label>
+          <label>Cintura (cm)<input class="v2input" id="v24bodywaist" inputmode="decimal" placeholder="Opcional"></label>
+          <label>Peito (cm)<input class="v2input" id="v24bodychest" inputmode="decimal" placeholder="Opcional"></label>
+          <label>Quadril (cm)<input class="v2input" id="v24bodyhip" inputmode="decimal" placeholder="Opcional"></label>
+        </div>
+        <button class="v2btn primary" data-v24bodysave>Salvar registro</button>
+        <p class="v2muted">As medidas são opcionais. Registre apenas quando desejar; os dados ficam salvos neste perfil.</p>
+      </div>
+      <div class="v24bodyhistory"><div class="v22title"><b style="font-size:12px">Registros anteriores</b></div>
+        ${history.length?history.map(r=>`<div class="v2historyitem"><span><b>${safe(r.date)}</b><br><span class="v2muted">${[['Cintura',r.waist],['Peito',r.chest],['Quadril',r.hip]].filter(x=>Number(x[1])>0).map(x=>x[0]+': '+safe(x[1])+' cm').join(' · ')||'Sem medidas adicionais'}</span></span><span>${Number(r.weight)>0?safe(r.weight)+' kg':'—'} <button class="v2btn v2danger" data-v24bodydelete="${safe(r.id)}" aria-label="Excluir registro">×</button></span></div>`).join(''):'<p class="v2muted">Nenhum registro físico ainda.</p>'}
+      </div>
+    </section>`;
+  }
   function calendarPanel(){
     const hist=v2().history||[], sessions=v2().sessions||[], walk=walks();
     const activeDates=new Set([...hist.map(x=>x.date),...sessions.map(x=>x.date),...walk.map(x=>x.date)].filter(Boolean));
@@ -337,7 +369,7 @@ $('reset').innerHTML=R();fill();draw();
     </div>
     <div id="v22home" class="v22tabpage" ${activeTab==='home'?'':'hidden'}>${dashboard()}${routinePanel()}</div>
     <div id="v22train" class="v22tabpage" ${activeTab==='train'?'':'hidden'}></div>
-    <div id="v22evolution" class="v22tabpage" ${activeTab==='evolution'?'':'hidden'}>${calendarPanel()}${evolutionPanel()}${historyPanel()}</div>
+    <div id="v22evolution" class="v22tabpage" ${activeTab==='evolution'?'':'hidden'}>${calendarPanel()}${bodyRecordsPanel()}${evolutionPanel()}${historyPanel()}</div>
     <div id="v22walk" class="v22tabpage" ${activeTab==='walk'?'':'hidden'}>${walkingPanel()}</div>`;
     const train=document.getElementById('v22train');
     const homeEl=document.getElementById('v22home');if(pf&&homeEl){pf.style.margin='14px 0 0';homeEl.appendChild(pf)}
@@ -360,6 +392,17 @@ $('reset').innerHTML=R();fill();draw();
     // Os controles do treino são movidos para dentro de #v2top durante a renderização.
     // O listener antigo os ignora por estarem nesse painel; tratamos aqui toda a navegação
     // A/B/C, abertura dos exercícios, marcações e troca de perfil.
+    if(b.dataset.v24bodysave!==undefined){
+      const val=id=>String(document.getElementById(id)?.value||'').trim().replace(',','.');
+      const rec={id:'body-'+Date.now(),date:val('v24bodydate')||today(),weight:val('v24bodyweight'),waist:val('v24bodywaist'),chest:val('v24bodychest'),hip:val('v24bodyhip')};
+      if(!rec.weight&&!rec.waist&&!rec.chest&&!rec.hip){alert('Informe pelo menos o peso ou uma medida.');return;}
+      for(const k of ['weight','waist','chest','hip'])if(rec[k]&&(!Number.isFinite(Number(rec[k]))||Number(rec[k])<=0)){alert('Confira os valores informados.');return;}
+      v2().bodyRecords=v2().bodyRecords||[];v2().bodyRecords.push(rec);save();draw();return;
+    }
+    if(b.dataset.v24bodydelete){
+      if(confirm('Excluir este registro físico?')){v2().bodyRecords=(v2().bodyRecords||[]).filter(r=>r.id!==b.dataset.v24bodydelete);save();draw();}
+      return;
+    }
     if(b.dataset.v22tab){activeTab=b.dataset.v22tab;draw();return;}
     if(b.dataset.d){
       if(!D[b.dataset.d])return;
@@ -456,3 +499,16 @@ $('reset').innerHTML=R();fill();draw();
 
 </body>
 </html>
+
+<style>
+/* V2.5 — acompanhamento físico adicional, sem alterar as telas existentes */
+.v24bodypanel{display:grid;gap:12px}
+.v24bodychart,.v24bodyform,.v24bodyhistory{border-top:1px solid var(--line);padding-top:11px}
+.v24bodyform{display:grid;gap:9px}
+.v24bodyform label{display:grid;gap:5px;font-size:11px;color:var(--mut)}
+.v24bodyform .v2input{width:100%;min-width:0;box-sizing:border-box;background:var(--c2);color:var(--fg);border:1px solid var(--line);border-radius:11px;padding:10px;font:600 13px Inter,sans-serif}
+.v24bodyform .v2grid{gap:8px}
+.v24bodyhistory .v2historyitem{align-items:center}
+.v24bodyhistory .v2historyitem>span:last-child{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.v24bodyhistory .v2btn{padding:3px 9px;min-width:27px}
+</style>
