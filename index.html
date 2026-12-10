@@ -90,9 +90,9 @@ const esc=v=>String(v||'').replace(/[&<>"]/g,'');
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset.v2)return;if(t.dataset.k)(S.c=S.c||{})[t.dataset.k]=t.value;else S[t.id]=t.value;save()});
 function fill(){$('kg').value=S.kg||'';$('id').value=S.id||'';$('al').hidden=who!='ela';document.querySelectorAll('[data-w]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.w==who))}
 function draw(){const L=D[day].x,m=S[day]||(S[day]={});
-$('nav').innerHTML=Object.keys(D).map(k=>`<button data-d="${k}" aria-pressed="${k==day}">${ic(I[k])}<b>${['A','B','C'].includes(k)?'Treino '+k:String(D[k].t).replace(/[<>&"]/g,'').slice(0,14)}</b></button>`).join('');
+$('nav').innerHTML=Object.keys(D).map(k=>`<button data-d="${k}" aria-pressed="${k==day}">${ic(I[k])}<b>${['A','B','C'].includes(k)?'Treino '+k:(({circ:'Circuito',post:'Postura',core:'Core',casa:'Em casa',card:'Cardio'})[D[k].tpl]||String(D[k].t).replace(/[<>&"]/g,'').slice(0,14))}</b></button>`).join('');
 const n=L.filter((x,i)=>m[i]).length;$('st').textContent=D[day].t+': '+n+' de '+L.length+(n==L.length?'. Treino concluído!':' feitos');const q=Math.round(n/L.length*100);$('ring').style.setProperty('--p',q);$('pc').textContent=q+'%';
-$('list').innerHTML=L.map((x,i)=>`<div class="it ${m[i]?'ok':''}"><div class="h">${x.p?`<img src="${P[x.p]}" alt="">`:`<div class="ph">${ic(I.run)}</div>`}<button class="t" data-o="${i}" aria-expanded="${open==i}"><b>${x.n}</b><span>${x.s}</span></button><button class="ck" data-c="${i}" aria-label="Marcar ${x.n}" aria-pressed="${!!m[i]}">${ic(I.ok)}</button></div>${open==i?`<div class="bd">${x.p?`<img src="${P[x.p]}" alt="${x.e}">`:''}${x.a||''}<p>${x.d}</p></div>`:''}</div>`).join('')}
+$('list').innerHTML=L.map((x,i)=>`<div class="it ${m[i]?'ok':''}"><div class="h">${x.p?`<img src="${P[x.p]}" alt="">`:(window.RIGTHUMB&&RIGTHUMB(x.n)?`<img src="${RIGTHUMB(x.n)}" alt="">`:`<div class="ph">${ic(I.run)}</div>`)}<button class="t" data-o="${i}" aria-expanded="${open==i}"><b>${x.n}</b><span>${x.s}</span></button><button class="ck" data-c="${i}" aria-label="Marcar ${x.n}" aria-pressed="${!!m[i]}">${ic(I.ok)}</button></div>${open==i?`<div class="bd">${x.p?`<img src="${P[x.p]}" alt="${x.e}">`:''}${x.a||''}<p>${x.d}</p></div>`:''}</div>`).join('')}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,r=$('reset');
 if(b.closest('#v2top')||d.v2timer!==undefined||d.v2record!==undefined||d.v2remove!==undefined)return;
 if(d.w){who=d.w;try{localStorage.quem=who}catch(e){}load();fill();r.classList.remove('arm');r.innerHTML=R();draw();return}if(d.d){day=d.d;open=-1}else if(d.o){open=open==+d.o?-1:+d.o}else if(d.c){S[day][d.c]=!S[day][d.c]}
@@ -375,7 +375,7 @@ const lerp=(a,b,u)=>a+(b-a)*u;
 function ik2(a,t,l1,l2,bend,rot){const dx=t[0]-a[0],dy=t[1]-a[1],d=Math.hypot(dx,dy)||.001,mx=l1+l2-.02,mn=Math.abs(l1-l2)+.02,dd=Math.min(Math.max(d,mn),mx),base=Math.atan2(dy,dx),A=Math.acos(Math.max(-1,Math.min(1,(l1*l1+dd*dd-l2*l2)/(2*l1*dd)))),ang=base+bend*A+rad(rot||0);return[[a[0]+Math.cos(ang)*l1,a[1]+Math.sin(ang)*l1],[a[0]+dx/d*dd,a[1]+dy/d*dd]]}
 function dirA(a){return[Math.sin(rad(a)),Math.cos(rad(a))]}
 function tp(p,q,w1,w2,c){const dx=q[0]-p[0],dy=q[1]-p[1],d=Math.hypot(dx,dy)||1,nx=-dy/d,ny=dx/d,a=w1/2,b=w2/2;return`<path d="M${f1(p[0]+nx*a)} ${f1(p[1]+ny*a)}L${f1(q[0]+nx*b)} ${f1(q[1]+ny*b)}L${f1(q[0]-nx*b)} ${f1(q[1]-ny*b)}L${f1(p[0]-nx*a)} ${f1(p[1]-ny*a)}Z" fill="${c}"/><circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${a}" fill="${c}"/><circle cx="${f1(q[0])}" cy="${f1(q[1])}" r="${b}" fill="${c}"/>`}
-function resolve(T,A,hip){if(Array.isArray(T))return[hip[0]+T[0],hip[1]+T[1]];const p=A[T.ref],o=T.off||[0,0];return[p[0]+o[0],p[1]+o[1]]}
+function resolve(T,A,hip){if(T.abs)return T.abs;if(Array.isArray(T))return[hip[0]+T[0],hip[1]+T[1]];const p=A[T.ref],o=T.off||[0,0];return[p[0]+o[0],p[1]+o[1]]}
 function pose(E,P){
  const v=E.view,c=FIGS[E.fig],A={};
  const hip=[100+P.hx,P.hy];
@@ -394,7 +394,7 @@ function pose(E,P){
   if(R.fk){const u=dirA(R.fk[0]),fo=dirA(R.fk[1]);el=[sp[0]+u[0]*RG.ua,sp[1]+u[1]*RG.ua];ha=[el[0]+fo[0]*RG.fa,el[1]+fo[1]*RG.fa]}
   else{const t0=resolve(R.t0,A,hip),t1=resolve(R.t1,A,hip),u=R.u,tg=[lerp(t0[0],t1[0],u),lerp(t0[1],t1[1],u)];const r=ik2(sp,tg,RG.ua,RG.fa,E.ab[k==='a'?0:1],R.kr);el=r[0];ha=r[1]}
   arms[k]={s:sp,e:el,h:ha};A['elbow'+k.toUpperCase()]=el;A['hand'+k.toUpperCase()]=ha}
- return{v,c,hip,neck,head,hd,bow,hA,hB,shA,shB,legs,arms,t:P.t,fem:E.fig==='F'}
+ return{v,c,hip,neck,head,hd,bow,arch:P.arch||0,hA,hB,shA,shB,legs,arms,t:P.t,fem:E.fig==='F'}
 }
 function drawLeg(L,c,v,far){const sh=far?.9:1;let s='';const pc=far?'#161d33':c.pants;
  const pants=far?(c.short?'#171e36':'#1f2229'):c.pants;
@@ -416,7 +416,7 @@ function drawHead(o,c,v,fem){const[x,y]=o.head,r=RG.hr;const ang=o.hd;let g=`<g 
   if(fem)g+=`<circle cx="${f1(x-12)}" cy="${f1(y+5)}" r="5.2" fill="${c.hair}"/>`}
  return g+'</g>'}
 function render(E,P){
- const o=pose(E,P),c=o.c,v=o.v;let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 8 184 184"><rect x="8" y="8" width="184" height="184" rx="22" fill="#eef5f9"/><defs><marker id="ah" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#13a8b4"/></marker></defs><ellipse cx="100" cy="188" rx="50" ry="5" fill="#d3e1ea"/><g transform="translate(100 188) scale(.9) translate(-100 -188)">`;
+ const o=pose(E,P),c=o.c,v=o.v;let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 8 184 184"><rect x="8" y="8" width="184" height="184" rx="22" fill="#eef5f9"/><defs><marker id="ah" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#13a8b4"/></marker></defs><ellipse cx="100" cy="188" rx="50" ry="5" fill="#d3e1ea"/><g transform="translate(${E.ox||0} 0) translate(100 188) scale(${E.sc||.9}) translate(-100 -188)">${E.prop||''}`;
  if(v==='s'){s+=drawArm(o.arms.a,c,1)+drawLeg(o.legs.a,c,v,1)}
  else s+=drawLeg(o.legs.a,c,v)+drawLeg(o.legs.b,c,v);
  const nk=o.neck,hp=o.hip;
@@ -425,7 +425,8 @@ function render(E,P){
   s+=`<path d="M${f1(o.shA[0]-ex)} ${f1(o.shA[1]-ey-1)}Q${f1(nk[0])} ${f1(nk[1]-4)} ${f1(o.shB[0]+ex)} ${f1(o.shB[1]+ey-1)}L${f1(hp[0]+11)} ${f1(hp[1])}L${f1(hp[0]-11)} ${f1(hp[1])}Z" fill="${c.shirt}" stroke="${c.shirt}" stroke-width="4" stroke-linejoin="round"/>`;
   s+=`<path d="M${f1(hp[0]-11)} ${f1(hp[1]-3)}L${f1(hp[0]+11)} ${f1(hp[1]-3)}L${f1(hp[0]+12)} ${f1(hp[1]+11)}L${f1(hp[0]-12)} ${f1(hp[1]+11)}Z" fill="${c.pants}" stroke="${c.pants}" stroke-width="5" stroke-linejoin="round"/>`;
  } else {
-  s+=tp(hp,nk,17,22,c.shirt)+`<circle cx="${f1(hp[0])}" cy="${f1(hp[1]+1)}" r="10.5" fill="${c.pants}"/>`;
+  if(Math.abs(o.arch||0)>.5){const dx=nk[0]-hp[0],dy=nk[1]-hp[1],ln=Math.hypot(dx,dy)||1,nx=dy/ln,ny=-dx/ln;let pr=hp;for(let k=1;k<=8;k++){const u=k/8,off=o.arch*Math.sin(Math.PI*u),q=[hp[0]+dx*u+nx*off,hp[1]+dy*u+ny*off];s+=tp(pr,q,17+5*((k-1)/8),17+5*(k/8),c.shirt);pr=q}}else s+=tp(hp,nk,17,22,c.shirt);
+  s+=`<circle cx="${f1(hp[0])}" cy="${f1(hp[1]+1)}" r="10.5" fill="${c.pants}"/>`;
   s+=drawLeg(o.legs.b,c,v)+drawArm(o.arms.b,c,0)}
  if(v==='f'){s+=drawArm(o.arms.a,c,0)+drawArm(o.arms.b,c,0)}
  s+=drawHead(o,c,v,o.fem);
@@ -436,7 +437,7 @@ const DEF_F={hx:0,hy:101,t:0,head:0,bow:0,shr:0,la:{g:[92,0]},lb:{g:[108,0]},ra:
 const DEF_S={hx:0,hy:101,t:0,head:0,bow:0,shr:0,la:{g:[98,0]},lb:{g:[104,0]},ra:{fk:[-6,6]},rb:{fk:[8,24]}};
 function key(E,k){const D=E.view==='f'?DEF_F:DEF_S;return Object.assign({},D,E.base||{},k)}
 function blend(E,k0,k1,u){const a=key(E,k0),b=key(E,k1),P={};
- for(const n of['hx','hy','t','head','bow','shr'])P[n]=lerp(a[n],b[n],u);
+ for(const n of['hx','hy','t','head','bow','shr','arch'])P[n]=lerp(a[n]||0,b[n]||0,u);
  const toR=(L,k)=>L.r?L.r:[L.g[0]-(100+k.hx),(RG.G-5-L.g[1])-k.hy];
  for(const n of['la','lb']){const x=a[n],y=b[n];const o={};if(x.g&&y.g)o.g=[lerp(x.g[0],y.g[0],u),lerp(x.g[1],y.g[1],u)];else{const rx=toR(x,a),ry=toR(y,b);o.r=[lerp(rx[0],ry[0],u),lerp(rx[1],ry[1],u)]}o.kr=lerp(x.kr||0,y.kr||0,u);P[n]=o}
  for(const n of['ra','rb']){const x=a[n],y=b[n];if(x.fk&&y.fk)P[n]={fk:[lerp(x.fk[0],y.fk[0],u),lerp(x.fk[1],y.fk[1],u)]};else{P[n]={t0:x.ik||{ref:'hip',off:[0,0]},t1:y.ik||x.ik,u,kr:lerp(x.kr||0,y.kr||0,u)}}}
@@ -461,8 +462,27 @@ const EX=[
 {n:'Giro da cabeça',view:'f',fig:'M',lb:[1,-1],ab:[1,-1],peak:0,base:{la:{g:[90,0]},lb:{g:[110,0]},ra:{ik:[-10,-6]},rb:{ik:[10,-6]}},keys:[{head:-28,bow:0},{head:0,bow:1},{head:28,bow:0},{head:0,bow:0}],seg:.7,hold:.05,ar:['M68 16 A34 12 0 0 1 132 16']},
 {n:'Inclinação lateral',view:'f',fig:'F',lb:[1,-1],ab:[1,-1],peak:1,base:{hy:99,la:{g:[88,0]},lb:{g:[112,0]},rb:{ik:[14,-6]}},keys:[{t:0,hx:0,ra:{ik:{ref:'neck',off:[-18,-52]}}},{t:30,hx:-6,ra:{ik:{ref:'neck',off:[34,-38]}}}]}
 ];
+const SIDE_G=(x)=>({g:[x,0]});
+EX.push(
+/*14*/{n:'Prancha',view:'s',fig:'F',lb:[-1,-1],ab:[1,1],sc:.95,peak:0,base:{hx:-2,hy:160,t:84,head:-6,la:{g:[22,0]},lb:{g:[26,0]},ra:{ik:{abs:[170,181]}},rb:{ik:{abs:[174,181]}}},keys:[{},{hy:156,t:83}],seg:1.5,hold:.2},
+/*15*/{n:'Prancha lateral',view:'f',fig:'M',lb:[1,-1],ab:[1,-1],sc:.8,peak:1,base:{la:{g:[30,0]},lb:{g:[34,0]},ra:{fk:[170,175]},rb:{ik:{abs:[160,181]}}},keys:[{hx:7.6,hy:161.6,t:76},{hx:3.1,hy:148.5,t:66}],seg:1.3,hold:.4},
+/*16*/{n:'Agachamento livre',view:'s',fig:'F',lb:[-1,-1],ab:[1,1],sc:.9,peak:1,base:{la:{g:[96,0]},lb:{g:[104,0]}},keys:[{ra:{fk:[78,84]},rb:{fk:[82,88]}},{hx:-14,hy:124,t:34,head:-12,ra:{fk:[90,92]},rb:{fk:[90,92]}}],seg:1.2,hold:.3},
+/*17*/{n:'Afundo alternado',view:'s',fig:'M',lb:[1,-1],ab:[1,1],sc:.9,peak:1,base:{la:{g:[96,0]},lb:{g:[104,0]},ra:{fk:[-4,40]},rb:{fk:[6,46]}},keys:[{},{hy:125,la:{g:[68,5]},lb:{g:[132,0]}}],seg:1.2,hold:.3},
+/*18*/{n:'Ponte de glúteos',view:'s',fig:'F',lb:[-1,-1],ab:[1,1],sc:.85,peak:1,base:{la:{g:[130,0]},lb:{g:[134,0]},ra:{fk:[92,92]},rb:{fk:[88,88]}},keys:[{hx:0,hy:172,t:-90,head:0},{hx:0,hy:148,t:-116,head:26}],seg:1.3,hold:.4},
+/*19*/{n:'Superman',view:'s',fig:'M',lb:[-1,-1],ab:[1,1],sc:.7,ox:24,peak:1,base:{hx:-52,ra:{fk:[90,90]},rb:{fk:[90,90]}},keys:[{hy:172,t:90,head:0,la:{r:[-76,8]},lb:{r:[-78,8]}},{hy:172,t:76,head:-8,la:{r:[-74,-10]},lb:{r:[-76,-12]},ra:{fk:[104,104]},rb:{fk:[106,106]}}],seg:1.2,hold:.5},
+/*20*/{n:'Gato-camelo',view:'s',fig:'F',lb:[-1,-1],ab:[1,1],sc:.85,peak:0,base:{hx:-32,hy:138,t:90,la:{g:[30,0]},lb:{g:[34,0]},ra:{ik:{abs:[120,181]}},rb:{ik:{abs:[124,181]}}},keys:[{arch:16,head:44},{arch:-12,head:-28}],seg:1.6,hold:.3},
+/*21*/{n:'Rotação torácica',view:'s',fig:'M',lb:[-1,-1],ab:[1,1],sc:.85,peak:1,base:{hx:-32,hy:138,t:90,la:{g:[30,0]},lb:{g:[34,0]},ra:{ik:{abs:[120,181]}}},keys:[{head:10,t:90,rb:{ik:{ref:'head',off:[-10,-2]}}},{head:-20,t:96,rb:{ik:{ref:'shB',off:[-2,-52]}}}],seg:1.5,hold:.3},
+/*22*/{n:'Flexão inclinada',view:'s',fig:'F',lb:[-1,-1],ab:[1,1],sc:.85,peak:1,prop:'<rect x="116" y="134" width="56" height="48" rx="5" fill="#a9bac5"/><rect x="116" y="134" width="56" height="7" rx="3.5" fill="#889aa6"/>',base:{la:{g:[38,0]},lb:{g:[42,0]},ra:{ik:{abs:[134,133]}},rb:{ik:{abs:[138,133]}}},keys:[{hx:-8.6,hy:119.7,t:40},{hx:4,hy:131.7,t:52}],seg:1.2,hold:.3},
+/*23*/{n:'Marcha acelerada',view:'s',fig:'M',lb:[-1,-1],ab:[1,1],peak:0,keys:[{lb:{r:[32,22]},la:{g:[98,0]},ra:{fk:[40,100]},rb:{fk:[-35,-20]}},{la:{r:[32,22]},lb:{g:[104,0]},ra:{fk:[-35,-20]},rb:{fk:[40,100]}}],seg:.35,hold:0},
+/*24*/{n:'Polichinelo sem impacto',view:'f',fig:'M',lb:[1,-1],ab:[1,-1],peak:1,keys:[{},{hx:12,lb:{g:[130,0]},ra:{fk:[-158,-172]},rb:{fk:[158,172]}},{},{hx:-12,la:{g:[70,0]},ra:{fk:[-158,-172]},rb:{fk:[158,172]}}],seg:.4,hold:.05},
+/*25*/{n:'Elevação de panturrilha',view:'f',fig:'F',lb:[1,-1],ab:[1,-1],peak:1,base:{ra:{ik:[-12,-6]},rb:{ik:[12,-6]}},keys:[{},{hy:92,la:{g:[92,9]},lb:{g:[108,9]}}],seg:.9,hold:.35},
+/*26*/{n:'Caminhada rápida',view:'s',fig:'M',lb:[-1,-1],ab:[1,1],peak:0,base:{hy:100},keys:[{la:{g:[76,5]},lb:{g:[126,0]},ra:{fk:[38,68]},rb:{fk:[-34,-14]}},{la:{g:[124,0]},lb:{g:[76,5]},ra:{fk:[-34,-14]},rb:{fk:[38,68]}}],seg:.6,hold:0},
+/*27*/{n:'Abdominal inseto morto',view:'s',fig:'F',lb:[-1,-1],ab:[1,1],sc:.8,peak:1,base:{hx:0,hy:172,t:-90,head:0,la:{r:[40,-40]},lb:{r:[40,-40]},ra:{fk:[178,178]},rb:{fk:[176,176]}},keys:[{},{ra:{fk:[-100,-100]},lb:{r:[76,-6]}},{},{rb:{fk:[-100,-100]},la:{r:[76,-6]}}],seg:.9,hold:.15}
+);
+const BY={'Prancha':14,'Prancha lateral':15,'Agachamento livre':16,'Afundo alternado':17,'Ponte de glúteos':18,'Superman':19,'Gato-camelo':20,'Rotação torácica':21,'Flexão inclinada':22,'Marcha acelerada':23,'Polichinelo sem impacto':24,'Elevação de panturrilha':25,'Caminhada rápida':26,'Aquecimento leve':26,'Aquecimento':26,'Abdominal inseto morto':27};
 
-return{render,frame,peakFrame,EX};})();
+return{render,frame,peakFrame,EX,BY};})();
+  { const thc={};window.RIGTHUMB=nm=>{const i=RIG.BY[nm];if(i===undefined)return '';return thc[i]||(thc[i]='data:image/svg+xml;utf8,'+encodeURIComponent(RIG.render(RIG.EX[i],RIG.peakFrame(RIG.EX[i]))))}}
 const STIMG=RIG.EX.map(E=>'data:image/svg+xml;utf8,'+encodeURIComponent(RIG.render(E,RIG.peakFrame(E))));
   const STRETCH=[
     ['Calcanhar ao glúteo','Leve os calcanhares aos glúteos, um de cada vez.'],
@@ -553,6 +573,7 @@ const STIMG=RIG.EX.map(E=>'data:image/svg+xml;utf8,'+encodeURIComponent(RIG.rend
     const L=D[day].x,m=S[day]||{};
     let cur=S.cur&&S.cur.day===day&&L[S.cur.i]&&!m[S.cur.i]?S.cur.i:-1;
     if(cur<0)cur=L.findIndex((x,j)=>!m[j]);
+    if(S.hide===day&&!(S.cur&&S.cur.day===day))cur=-1;
     list.querySelectorAll('.t[data-o]').forEach(btn=>{
       const i=+btn.dataset.o,x=L[i],card=btn.closest('.it');if(!x||!card)return;
       const hs=vsHas(x),t=hs?vsTot(day,i):0,n=hs?vsDone(day,i):0,isCur=i===cur&&!m[i];
@@ -568,7 +589,7 @@ const STIMG=RIG.EX.map(E=>'data:image/svg+xml;utf8,'+encodeURIComponent(RIG.rend
     if(activeTab==='train'&&cur>=0&&(done>0||(S.cur&&S.cur.day===day))){
       const x=L[cur],hs=vsHas(x),t=hs?vsTot(day,cur):0,n=hs?vsDone(day,cur):0;
       const bar=document.createElement('div');bar.id='vsnow';bar.className='vs-now';
-      bar.innerHTML=`<div><small>AGORA · ${done} DE ${L.length} FEITOS</small><b>${safe(x.n)}</b><span>${hs?`Série ${n+1} de ${t}`:safe(x.s)}</span></div><button class="v2btn primary" data-vs="goto" data-i="${cur}">Ir ›</button>`;
+      bar.innerHTML=`<div><small>AGORA · ${done} DE ${L.length} FEITOS</small><b>${safe(x.n)}</b><span>${hs?`Série ${n+1} de ${t}`:safe(x.s)}</span></div><div class="vs-nowbtns"><button class="v2btn primary" data-vs="goto" data-i="${cur}">Ir ›</button><span class="vs-links"><button class="vs-skip" data-vs="skipcur">Pular</button><button class="vs-skip" data-vs="dismiss">Dispensar</button></span></div>`;
       list.before(bar);
     }
     const of_=document.getElementById('vsfin');if(of_)of_.remove();
@@ -580,7 +601,8 @@ const STIMG=RIG.EX.map(E=>'data:image/svg+xml;utf8,'+encodeURIComponent(RIG.rend
     }
     const oo=document.getElementById('vsopts');if(oo)oo.remove();
     const rbn=document.getElementById('reset');
-    if(activeTab==='train'&&rbn){const o=document.createElement('div');o.id='vsopts';o.className='vs-opts';o.innerHTML=`<span>Som e vibração ao fim do descanso</span><button class="v2btn" data-hm="sound">${v2().mute?'Desligado':'Ligado'}</button>`;rbn.after(o)}
+    if(activeTab==='train'&&rbn){const o=document.createElement('div');o.id='vsopts';o.className='vs-opts';o.innerHTML=`<span>Som e vibração ao fim do descanso</span><button class="v2btn" data-hm="sound">${v2().mute?'Desligado':'Ligado'}</button>`;rbn.after(o);
+      if(['A','B','C'].includes(day)&&S.dayX&&S.dayX[day]){const r=document.createElement('button');r.className='vs-zero';r.dataset.vs='restoreday';r.textContent='Restaurar o plano original deste treino';o.after(r)}}
     const ou=document.getElementById('vsundo');if(ou)ou.remove();
     if(S.undo&&S.undo.day===day&&L[S.undo.i]&&m[S.undo.i]){
       const u=document.createElement('div');u.id='vsundo';u.className='vs-undo';
@@ -699,7 +721,19 @@ const STIMG=RIG.EX.map(E=>'data:image/svg+xml;utf8,'+encodeURIComponent(RIG.rend
   const vsFind=nm=>{const f=EXTRA[nm]||Object.values(ORIG).flatMap(p=>Object.values(p)).flatMap(d=>d.x||[]).find(x=>x.n===nm);return f?JSON.parse(JSON.stringify(f)):null};
   const vsAlts=(day_,nm)=>{const have=new Set(D[day_].x.map(x=>x.n));const out=[];GROUPS.filter(g=>g.includes(nm)).forEach(g=>g.forEach(n=>{if(n!==nm&&!have.has(n)&&!out.includes(n)&&vsFind(n))out.push(n)}));return out.slice(0,4)};
   function vsApplySwaps(){const sw=S.swaps||{};Object.keys(sw).forEach(k=>{const [d,i]=k.split(':');if(D[d]&&D[d].x[+i]&&sw[k]&&sw[k].x)D[d].x[+i]=JSON.parse(JSON.stringify(sw[k].x))})}
-  const vsL2=load;load=function(){vsL2();vsApplySwaps()};
+  function vsApplyDayX(){const dx=S.dayX||{};Object.keys(dx).forEach(d=>{if(D[d]&&Array.isArray(dx[d]))D[d].x=JSON.parse(JSON.stringify(dx[d]))})}
+  const vsL2=load;load=function(){vsL2();vsApplySwaps();vsApplyDayX()};
+  function vsRemoveEx(d,i){
+    const L=D[d].x;L.splice(i,1);
+    const m=S[d]||{},nm={},ns={},sets=m.sets||{};
+    Object.keys(m).forEach(k=>{if(/^\d+$/.test(k)){const n=+k;if(n===i)return;nm[n>i?n-1:n]=m[k]}});
+    Object.keys(sets).forEach(k=>{const n=+k;if(n===i)return;ns[n>i?n-1:n]=sets[k]});nm.sets=ns;S[d]=nm;
+    const ex=v2().exercises||{},out={};Object.keys(ex).forEach(k=>{const p=k.split(':');if(p[0]!==d){out[k]=ex[k];return}const n=+p[1];if(n===i)return;out[d+':'+(n>i?n-1:n)]=ex[k]});v2().exercises=out;
+    if(S.cur&&S.cur.day===d){if(S.cur.i===i)S.cur=null;else if(S.cur.i>i)S.cur.i--}
+    S.undo=null;
+    if(['A','B','C'].includes(d)){if(S.swaps)Object.keys(S.swaps).forEach(k=>{if(k.indexOf(d+':')===0)delete S.swaps[k]});S.dayX=S.dayX||{};S.dayX[d]=JSON.parse(JSON.stringify(L))}
+    vsSwapI=-1;open=-1;
+  }
   let vsSwapI=-1;
   const vsFmt=n=>String(Math.round(n*10)/10).replace('.',',');
   function vsSuggest(x,prev){
@@ -715,11 +749,13 @@ const STIMG=RIG.EX.map(E=>'data:image/svg+xml;utf8,'+encodeURIComponent(RIG.rend
     const nr=pr>=hi?pr+1:Math.min(pr+1,hi);return{t:`${nr} repetições`,why:`Na última vez: ${pr}${pr>=hi?'. Também vale deixar o exercício um pouco mais difícil.':''}`,reps:nr};
   }
   function vsExtras(panel,x,i,prev,line){
+    const ai=RIG.BY[x.n];if(ai!==undefined&&panel.parentNode&&!panel.parentNode.querySelector('.vs-exanim')){const d=document.createElement('div');d.className='vst-anim vs-exanim';d.dataset.stfig=ai;d.setAttribute('role','img');d.setAttribute('aria-label','Animação: '+x.n);panel.parentNode.insertBefore(d,panel.parentNode.firstChild)}
     const sg=vsSuggest(x,prev);
     if(sg){const p=document.createElement('div');p.className='vs-sug';p.innerHTML=`<div><small>SUGESTÃO DE HOJE</small><b>${safe(sg.t)}</b>${sg.why?`<span>${safe(sg.why)}</span>`:''}</div>${sg.reps||sg.load?`<button class="v2btn" data-vs="usesug" data-i="${i}" data-load="${safe(sg.load||'')}" data-reps="${safe(sg.reps||'')}">Usar</button>`:''}`;line.after(p)}
     const key=day+':'+i,swapped=S.swaps&&S.swaps[key],alts=vsAlts(day,x.n),w=document.createElement('div');w.className='vs-swap';
     let h=`<button class="v2btn" data-vs="swapmenu" data-i="${i}">⇄ Trocar exercício</button>`;
     if(vsSwapI===i){h+=`<div class="vs-alts">${alts.length?alts.map(n=>`<button class="vs-chip" data-vs="swap" data-i="${i}" data-to="${safe(n)}">${safe(n)}</button>`).join(''):'<span class="v2muted">Sem alternativas para este exercício.</span>'}${swapped?`<button class="vs-chip back" data-vs="unswap" data-i="${i}">Voltar ao original: ${safe(swapped.o)}</button>`:''}</div>`}
+    h+=`<button class="vs-remove" data-vs="remove" data-i="${i}">Remover este exercício do treino</button>`;
     w.innerHTML=h;panel.appendChild(w);
   }
   function vsResetEx(d,i){delete v2().exercises[exKey(d,i)];S[d]=S[d]||{};S[d].sets=S[d].sets||{};S[d].sets[i]=0;S[d][i]=false;vsRm(d,i)}
@@ -745,8 +781,13 @@ const STIMG=RIG.EX.map(E=>'data:image/svg+xml;utf8,'+encodeURIComponent(RIG.rend
     if(b.dataset.hm==='stretch'){activeTab='stretch';draw();window.scrollTo(0,0);return}
     if(b.dataset.hm==='backup'){vsShareBackup();return}
     if(b.dataset.hm==='sound'){v2().mute=!v2().mute;save();draw();return}
-    const a=b.dataset.vs;if(!a||!['usesug','swapmenu','swap','unswap'].includes(a))return;
-    const i=+b.dataset.i,ex_=exData(day,i);
+    const a=b.dataset.vs;if(!a||!['usesug','swapmenu','swap','unswap','remove','skipcur','dismiss','restoreday'].includes(a))return;
+    if(a==='dismiss'){S.cur=null;S.hide=day;save();draw();return}
+    if(a==='skipcur'){const L=D[day].x,m=S[day]||{};const cur=S.cur&&S.cur.day===day?S.cur.i:-1;let j=L.findIndex((x,k)=>k>cur&&!m[k]);if(j<0)j=L.findIndex((x,k)=>k!==cur&&!m[k]);if(j>=0)S.cur={day,i:j};save();draw();return}
+    if(a==='restoreday'){const o=ORIG[who]&&ORIG[who][day];if(!o||!confirm('Voltar este treino ao plano original? As marcações dele serão zeradas.'))return;D[day]=JSON.parse(JSON.stringify(o));if(VS_NEW_T[who]&&VS_NEW_T[who][day])D[day].t=VS_NEW_T[who][day];if(S.dayX)delete S.dayX[day];if(S.swaps)Object.keys(S.swaps).forEach(k=>{if(k.indexOf(day+':')===0)delete S.swaps[k]});S[day]={};const ex=v2().exercises||{};Object.keys(ex).forEach(k=>{if(k.indexOf(day+':')===0)delete ex[k]});S.cur=null;S.undo=null;open=-1;save();draw();return}
+    const i=+b.dataset.i;
+    if(a==='remove'){const x=D[day].x[i];if(!x||!confirm('Remover "'+x.n+'" deste treino?'))return;vsRm(day,i);vsRemoveEx(day,i);save();draw();return}
+    const ex_=exData(day,i);
     if(a==='usesug'){if(b.dataset.load)ex_.load=b.dataset.load;if(b.dataset.reps)ex_.reps=+b.dataset.reps;save();draw();return}
     if(a==='swapmenu'){vsSwapI=vsSwapI===i?-1:i;draw();return}
     if(a==='swap'){
@@ -755,6 +796,7 @@ const STIMG=RIG.EX.map(E=>'data:image/svg+xml;utf8,'+encodeURIComponent(RIG.rend
       if(os&&nm)ne.s=os[1]+nm[2];
       const key=day+':'+i;
       if(!['A','B','C'].includes(day)){D[day].x[i]=ne}
+      else if(S.dayX&&S.dayX[day]){D[day].x[i]=ne;S.dayX[day]=JSON.parse(JSON.stringify(D[day].x))}
       else{S.swaps=S.swaps||{};const prevO=S.swaps[key]?S.swaps[key].o:old.n;S.swaps[key]={o:prevO,x:ne};D[day].x[i]=ne}
       vsResetEx(day,i);vsSwapI=-1;open=i;save();draw();return;
     }
@@ -991,6 +1033,11 @@ const STIMG=RIG.EX.map(E=>'data:image/svg+xml;utf8,'+encodeURIComponent(RIG.rend
 .vs-fin{background:linear-gradient(135deg,#0d2a1c,#101113 80%);border:1px solid #1f6b43;border-radius:20px;padding:16px;margin:10px 0}.vs-fin b{font:700 20px 'Space Grotesk',sans-serif}.vs-fin p{margin:4px 0 12px;font-size:14px;color:var(--mut)}.vs-finrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.vs-finrow .v2btn{flex:1;min-width:130px}
 .vs-opts{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;font-size:13px;color:var(--mut)}.vs-opts .v2btn{flex:none;padding:8px 16px}
 </style>
+<style>
+.vs-remove{display:block;width:100%;margin-top:10px;background:none;border:0;color:#ff8b8b;font:600 12px Inter,sans-serif;padding:8px;text-decoration:underline}
+.vs-nowbtns{display:flex;flex-direction:column;align-items:center;gap:2px;flex:none}.vs-links{display:flex;gap:2px}.vs-skip{background:none;border:0;color:var(--mut);font:600 12px Inter,sans-serif;padding:6px 8px;text-decoration:underline}
+</style>
+<style>.vs-exanim{margin:4px auto 12px}</style>
 </body>
 </html>
 
