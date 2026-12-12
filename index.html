@@ -117,7 +117,7 @@ window.MT_PROGRAMS = (() => {
     ex('Puxada aberta','back_3','Segure a barra com pegada aberta e puxe pela frente até a parte alta do peito. Não puxe atrás da nuca.'),
   ];
   const legs=[
-    ex('Agachamento hack','legs_1','Apoie as costas, mantenha os pés firmes na plataforma e desça somente até onde consiga manter conforto e controle.'),
+    Object.assign(JSON.parse(JSON.stringify(Object.values(ALL.eu).flatMap(d=>d.x).find(x=>x.n==='Agachamento com halter'))),{s:'3 x 10-12',rest:75}),
     ex('Cadeira extensora','legs_2','Ajuste o encosto e o rolo. Estenda os joelhos sem dar impulso e retorne devagar.'),
     ex('Cadeira adutora','legs_3','Com as almofadas na parte interna das pernas, aproxime os joelhos e retorne lentamente.'),
     ex('Mesa flexora','legs_4','De bruços, ajuste o rolo acima dos calcanhares. Flexione os joelhos e volte controlando.'),
@@ -826,7 +826,7 @@ const STIMG=RIG.EX.map(E=>'data:image/svg+xml;utf8,'+encodeURIComponent(RIG.rend
 
   /* Sugestão de carga, trocar exercício, som, tela ligada, fim de treino */
   const ORIG=JSON.parse(JSON.stringify(ALL));
-  const GROUPS=[['Supino reto','Supino inclinado','Crucifixo (fly)','Supino com halteres no banco','Crucifixo com halteres','Supino em pé nas polias','Flexão inclinada'],['Puxada aberta','Remada curvada','Remada baixa','Puxador pegada pela frente','Remada baixa pegada neutra','Remada na polia pegada neutra','Remada com halteres'],['Rosca Scott','Rosca martelo','Rosca direta','Rosca direta com barra','Rosca direta com barra leve','Rosca martelo com halteres'],['Tríceps corda','Tríceps francês','Tríceps testa','Tríceps na polia','Tríceps francês com halter'],['Desenvolvimento','Elevação lateral','Elevação frontal','Crucifixo inverso','Desenvolvimento com halteres','Elevação lateral sentada'],['Leg press','Agachamento hack','Cadeira extensora','Agachamento com halter','Agachamento livre','Afundo alternado','Extensão de joelhos'],['Mesa flexora','Cadeira flexora','Stiff com halteres','Ponte de glúteos'],['Cadeira adutora','Abdução de pernas','Adução de pernas'],['Abdominal','Abdominal inseto morto','Prancha','Prancha lateral','Superman']];
+  const GROUPS=[['Supino reto','Supino inclinado','Crucifixo (fly)','Supino com halteres no banco','Crucifixo com halteres','Supino em pé nas polias','Flexão inclinada'],['Puxada aberta','Remada curvada','Remada baixa','Puxador pegada pela frente','Remada baixa pegada neutra','Remada na polia pegada neutra','Remada com halteres'],['Rosca Scott','Rosca martelo','Rosca direta','Rosca direta com barra','Rosca direta com barra leve','Rosca martelo com halteres'],['Tríceps corda','Tríceps francês','Tríceps testa','Tríceps na polia','Tríceps francês com halter'],['Desenvolvimento','Elevação lateral','Elevação frontal','Crucifixo inverso','Desenvolvimento com halteres','Elevação lateral sentada'],['Leg press','Cadeira extensora','Agachamento com halter','Agachamento livre','Afundo alternado','Extensão de joelhos'],['Mesa flexora','Cadeira flexora','Stiff com halteres','Ponte de glúteos'],['Cadeira adutora','Abdução de pernas','Adução de pernas'],['Abdominal','Abdominal inseto morto','Prancha','Prancha lateral','Superman']];
   const vsFind=nm=>{const f=Object.values(window.MT_PROGRAMS[who][5]).flatMap(d=>d.x).find(x=>x.n===nm)||EXTRA[nm]||Object.values(ORIG).flatMap(p=>Object.values(p)).flatMap(d=>d.x||[]).find(x=>x.n===nm);if(!f)return null;const o=JSON.parse(JSON.stringify(f));if(o.img)o.p='w';return o};
   const vsAlts=(day_,nm)=>{const have=new Set(D[day_].x.map(x=>x.n));const out=[];GROUPS.filter(g=>g.includes(nm)).forEach(g=>g.forEach(n=>{if(n!==nm&&!have.has(n)&&!out.includes(n)&&vsFind(n))out.push(n)}));return out.slice(0,4)};
   const vsDays=()=>Number(v2().routinePrefs?.days)===5?5:3;
@@ -836,9 +836,11 @@ const STIMG=RIG.EX.map(E=>'data:image/svg+xml;utf8,'+encodeURIComponent(RIG.rend
   const vsK=d=>vsDays()===5?'5:'+d:d;
   /* exercícios com ilustração usam carga: registram no histórico e recebem sugestão */
   const vsWeights=()=>Object.values(D).forEach(d=>d.x.forEach(x=>{if(x.img&&!x.p)x.p='w'}));
+  /* listas já personalizadas também deixam de mostrar o agachamento hack */
+  const vsNoHack=()=>{const sub=window.MT_PROGRAMS[who][3].C.x[0];Object.values(D).forEach(d=>d.x.forEach((x,i)=>{if(x.n==='Agachamento hack')d.x[i]=JSON.parse(JSON.stringify(sub))}))};
   function vsApplySwaps(){const sw=S.swaps||{};Object.keys(D).forEach(d=>{if(!isPlan(d))return;D[d].x.forEach((x,i)=>{const w=sw[vsK(d)+':'+i];if(w&&w.x)D[d].x[i]=JSON.parse(JSON.stringify(w.x))})})}
   function vsApplyDayX(){const dx=S.dayX||{};Object.keys(D).forEach(d=>{if(isPlan(d)&&Array.isArray(dx[vsK(d)]))D[d].x=JSON.parse(JSON.stringify(dx[vsK(d)]))})}
-  const vsL2=load;load=function(){vsL2();vsApplySwaps();vsApplyDayX();vsWeights()};
+  const vsL2=load;load=function(){vsL2();vsApplySwaps();vsApplyDayX();vsNoHack();vsWeights()};
   function vsRemoveEx(d,i){
     const L=D[d].x;L.splice(i,1);
     const m=S[d]||{},nm={},ns={},sets=m.sets||{};
@@ -1041,7 +1043,7 @@ const STIMG=RIG.EX.map(E=>'data:image/svg+xml;utf8,'+encodeURIComponent(RIG.rend
       v2().routinePrefs={days,split:'muscle'};
       D=JSON.parse(JSON.stringify(window.MT_PROGRAMS[who][days]));
       day='A';open=-1;S[day]=S[`${days}D_A`]||{};S.activeProgramDays=days;
-      S.customDays=Object.fromEntries(Object.entries(S.customDays||{}).filter(([k])=>k>'E'));Object.assign(D,S.customDays);S.customProgramDays=days;vsApplySwaps();vsApplyDayX();vsWeights();
+      S.customDays=Object.fromEntries(Object.entries(S.customDays||{}).filter(([k])=>k>'E'));Object.assign(D,S.customDays);S.customProgramDays=days;vsApplySwaps();vsApplyDayX();vsNoHack();vsWeights();
       save();draw();const modal=document.getElementById('v2routineModal');if(modal)modal.hidden=true;return;
     }
     if(b.id==='v2backup'){
